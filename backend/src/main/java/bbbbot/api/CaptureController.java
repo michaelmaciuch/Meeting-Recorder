@@ -45,10 +45,16 @@ public class CaptureController {
         this.settings = settings;
     }
 
-    /** Start-Parameter der Aufnahme (wie beim Upload, plus Format des Browsers). */
+    /**
+     * Start-Parameter der Aufnahme (wie beim Upload, plus Format des Browsers).
+     * {@code aiAnalysis} wird nur noch aus Kompatibilitaet angenommen und
+     * ignoriert: Bildschirmaufnahmen werden immer ausgewertet.
+     */
     public record StartCaptureRequest(String title, Boolean aiAnalysis, Boolean processNow,
                                       Boolean diarize, Boolean video, String sttLanguage,
-                                      String mimeType) {}
+                                      String mimeType, String summaryPrompt,
+                                      String summaryTemplateName, String summaryModel,
+                                      Double summaryTemperature) {}
 
     /** Rahmenbedingungen fuers Frontend. */
     @GetMapping("/config")
@@ -64,17 +70,22 @@ public class CaptureController {
     @PostMapping("/start")
     public Dtos.RecordingView start(@RequestBody StartCaptureRequest request) {
         AppUser user = CurrentUser.get();
-        boolean aiAnalysis = request.aiAnalysis() == null || request.aiAnalysis();
-        boolean processNow = aiAnalysis && Boolean.TRUE.equals(request.processNow());
+        boolean processNow = Boolean.TRUE.equals(request.processNow());
         // Diarisierung nur, wenn der Admin sie freigeschaltet hat
         boolean diarize = Boolean.TRUE.equals(request.diarize())
                 && settings.getBool(SettingsService.WHISPER_DIARIZE);
         // Sprache der Spracherkennung: leer = Admin-Standard, "auto" = automatisch erkennen
         String sttLanguage = RecordingController.requireSttLanguage(request.sttLanguage());
+        // Auswertungs-Vorlage wie beim Upload - sie muss vor dem Verarbeitungs-Job feststehen
+        CaptureService.Summary summary = new CaptureService.Summary(
+                RecordingController.requireSummaryPrompt(request.summaryPrompt()),
+                RecordingController.checkTemplateName(request.summaryTemplateName()),
+                PromptTemplateController.checkModel(request.summaryModel()),
+                PromptTemplateController.checkTemperature(request.summaryTemperature()));
         try {
-            Recording recording = captureService.start(user.getId(), request.title(), aiAnalysis,
+            Recording recording = captureService.start(user.getId(), request.title(), true,
                     processNow, diarize, Boolean.TRUE.equals(request.video()), sttLanguage,
-                    request.mimeType());
+                    request.mimeType(), summary);
             return toView(recording, user);
         } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());

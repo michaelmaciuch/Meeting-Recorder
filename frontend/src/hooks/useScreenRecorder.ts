@@ -26,12 +26,13 @@ export type CapturePhase =
 export type CaptureQuality = 'standard' | 'high';
 
 /**
- * Woher das Bild kommt: Bildschirm/Fenster/Tab über den Auswahldialog des
- * Browsers – oder eine Kamera. Die Kamera ist auch der Weg, ein Bild von außen
+ * Was aufgenommen wird: Bildschirm/Fenster/Tab über den Auswahldialog des
+ * Browsers, eine Kamera – oder nur das Mikrofon (Gespräch im Raum, ohne
+ * Bildschirmfreigabe). Die Kamera ist auch der Weg, ein Bild von außen
  * hereinzuholen, etwa den Bildschirm des RDP-Clients über eine virtuelle Kamera
  * (OBS) und die Kamera-Umleitung von Remotedesktop.
  */
-export type CaptureSourceKind = 'screen' | 'camera';
+export type CaptureSourceKind = 'screen' | 'camera' | 'mic';
 
 /** Länge eines Aufnahmestücks. Kurz genug, dass ein Absturz wenig kostet. */
 const CHUNK_MS = 5000;
@@ -84,6 +85,23 @@ export function captureSupport(): { supported: boolean; reason?: CaptureSupportR
   return { supported: true };
 }
 
+/**
+ * Ob der Browser bei der Bildschirmfreigabe Ton mitliefern kann:
+ * - `full`: Chrome/Edge unter Windows, Linux, ChromeOS – Systemton und Tab-Ton.
+ * - `mac-chromium`: Chrome/Edge auf dem Mac – Tab-Ton immer, Ton eines ganzen
+ *   Bildschirms/Fensters nur mit neuerem macOS (ab 14.2) und aktuellem Browser.
+ * - `none`: Safari und Firefox – deren Freigabedialog kennt überhaupt keinen Ton.
+ */
+export type SystemAudioSupport = 'full' | 'mac-chromium' | 'none';
+
+export function systemAudioSupport(): SystemAudioSupport {
+  if (typeof navigator === 'undefined') return 'full';
+  const ua = navigator.userAgent;
+  const chromium = /Chrome\/|Chromium\/|Edg\//.test(ua);
+  if (!chromium) return 'none';
+  return /Macintosh|Mac OS X/.test(ua) ? 'mac-chromium' : 'full';
+}
+
 /** Chrome-spezifische Zusatzoptionen, die die TypeScript-Typen noch nicht kennen. */
 interface DisplayMediaOptions extends DisplayMediaStreamOptions {
   systemAudio?: 'include' | 'exclude';
@@ -127,11 +145,15 @@ function isUserAbort(e: unknown): boolean {
 
 export interface BeginRecordingOptions {
   title: string;
-  aiAnalysis: boolean;
   processNow: boolean;
   diarize: boolean;
   /** Sprache der Spracherkennung; '' = Admin-Standard, 'auto' = automatisch erkennen. */
   sttLanguage: string;
+  /** Auswertungs-Prompt der gewählten Vorlage; '' = Standardvorlage. */
+  summaryPrompt: string;
+  summaryTemplateName: string | null;
+  summaryModel: string | null;
+  summaryTemperature: number | null;
 }
 
 export interface AudioLevels {
@@ -516,6 +538,22 @@ export function useScreenRecorder() {
     [refreshDevices, releaseDisplay],
   );
 
+  /**
+   * Nur das Mikrofon aufnehmen – ohne Bildschirmfreigabe. Setzt ein bereits
+   * geöffnetes Mikrofon voraus ({@link enableMic}); es ist dann die einzige Tonquelle.
+   */
+  const chooseMicOnly = useCallback(() => {
+    if (!micStreamRef.current) return false;
+    setError(null);
+    releaseDisplay();
+    setSystemAudio(false);
+    setSourceKind('mic');
+    setWithVideo(false);
+    withVideoRef.current = false;
+    setPhase('ready');
+    return true;
+  }, [releaseDisplay]);
+
   /** Gewählten Bildschirm wieder freigeben; Mikrofon und dessen Auswahl bleiben. */
   const discardSource = useCallback(() => {
     releaseDisplay();
@@ -533,7 +571,9 @@ export function useScreenRecorder() {
     const destination = destinationRef.current;
     if (!destination) throw new Error('Mixer nicht verfügbar');
     const tracks: MediaStreamTrack[] = [];
-    let switchable = !withVideo;
+    // Ohne Bild lässt sich der Systemton jederzeit neu wählen – außer bei
+    // „nur Mikrofon", da gibt es keinen Bildschirm, den man wechseln könnte.
+    let switchable = !withVideo && sourceKind !== 'mic';
     const videoTrack = displayStreamRef.current?.getVideoTracks()[0];
     if (withVideo && videoTrack) {
       relayRef.current?.stop();
@@ -551,7 +591,7 @@ export function useScreenRecorder() {
     tracks.push(...destination.stream.getAudioTracks());
     setCanSwitchSource(switchable);
     return new MediaStream(tracks);
-  }, [ensureMixer, withVideo]);
+  }, [ensureMixer, sourceKind, withVideo]);
 
   /** Ein Stück mit Wiederholungen hochladen; gibt bei endgültigem Fehler auf. */
   const uploadChunk = useCallback(async (recordingId: string, seq: number, blob: Blob) => {
@@ -651,7 +691,9 @@ export function useScreenRecorder() {
 
   const beginRecording = useCallback(
     async (options: BeginRecordingOptions) => {
-      if (!displayStreamRef.current) return;
+      const hasSource =
+        sourceKind === 'mic' ? micStreamRef.current !== null : displayStreamRef.current !== null;
+      if (!hasSource) return;
       setError(null);
       setPhase('starting');
       fatalRef.current = null;
@@ -680,12 +722,15 @@ export function useScreenRecorder() {
       try {
         recording = await startCapture({
           title: options.title,
-          aiAnalysis: options.aiAnalysis,
           processNow: options.processNow,
           diarize: options.diarize,
           video: withVideo,
           sttLanguage: options.sttLanguage,
           mimeType,
+          summaryPrompt: options.summaryPrompt,
+          summaryTemplateName: options.summaryTemplateName,
+          summaryModel: options.summaryModel,
+          summaryTemperature: options.summaryTemperature,
         });
       } catch (e) {
         // Quelle und Tonmischung stehen noch – der Nutzer kann es direkt
@@ -717,7 +762,7 @@ export function useScreenRecorder() {
       };
       recorder.start(CHUNK_MS);
 
-      watchDisplayEnd(displayStreamRef.current, finish);
+      if (displayStreamRef.current) watchDisplayEnd(displayStreamRef.current, finish);
 
       startedAtRef.current = Date.now();
       pausedTotalRef.current = 0;
@@ -736,7 +781,7 @@ export function useScreenRecorder() {
       );
       setPhase('recording');
     },
-    [buildRecorderStream, finish, pump, quality, withVideo],
+    [buildRecorderStream, finish, pump, quality, sourceKind, withVideo],
   );
 
   /**
@@ -897,6 +942,7 @@ export function useScreenRecorder() {
     chooseSource,
     discardSource,
     chooseCamera,
+    chooseMicOnly,
     refreshDevices,
     enableMic,
     disableMic,

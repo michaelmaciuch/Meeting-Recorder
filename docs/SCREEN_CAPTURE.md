@@ -110,17 +110,24 @@ die Seite dann als unsicher und blockiert die Medienzugriffe weiterhin.
 
 ## Ablauf für Nutzer
 
-1. **Aufnahmen → Bildschirm aufnehmen.**
-2. Optionen setzen: Titel, „Bild aufzeichnen" (aus = nur Ton, viel kleinere
-   Dateien), Bildqualität, Mikrofon, KI-Auswertung, Sofort auswerten,
-   Sprechererkennung.
-3. **Quelle auswählen** öffnet den Auswahldialog des Browsers. Dort
-   **„Systemaudio übertragen"** (ganzer Bildschirm) bzw. **„Audio des Tabs
-   teilen"** (Tab) ankreuzen — sonst bleibt die Besprechung stumm. Der Dialog
-   meldet anschließend deutlich, ob Ton ankommt.
-4. **Aufnahme starten.** Laufzeit, übertragene Menge und die Aussteuerung
-   beider Tonquellen sind sichtbar; Pause und Fortsetzen sind möglich.
-5. **Aufnahme beenden** — oder die Freigabe über die Leiste des Browsers
+1. **Aufnahmen → Bildschirm aufnehmen.** Der Dialog führt in drei Schritten
+   (Quelle → Ton prüfen → Aufnahme).
+2. **Quelle:** „Besprechung am Rechner" (Bildschirm/Fenster/Tab), „Nur
+   Mikrofon" (Gespräch im Raum, ohne Bildschirmfreigabe) oder „Kamera". Dazu
+   optional das eigene Mikrofon, „Bild speichern" (aus = nur Ton, viel kleinere
+   Dateien), Titel und die **Vorlage für die Zusammenfassung**. Sprache,
+   „Sofort auswerten" und Sprechererkennung stehen unter „Weitere
+   Einstellungen". Ausgewertet wird jede Bildschirmaufnahme — abschalten lässt
+   sich das hier nicht (der Server setzt `aiAnalysis` immer auf `true`).
+3. **Weiter** öffnet beim Bildschirm den Auswahldialog des Browsers. Dort
+   **„Systemaudio teilen"** (ganzer Bildschirm) bzw. **„Tab-Audio teilen"**
+   (Tab) ankreuzen — sonst bleibt die Besprechung stumm.
+4. **Ton prüfen:** Vorschau und Pegel zeigen, ob „Ton der Besprechung" und
+   Mikrofon verbunden sind. Fehlt der Ton, gleich über „Quelle neu auswählen"
+   korrigieren. Dann **Aufnahme starten.**
+5. **Aufnahme:** Laufzeit, übertragene Menge und Pegel sind sichtbar; Pause
+   und Fortsetzen sind möglich, Quellenwechsel unter „Quelle wechseln".
+   **Aufnahme beenden** — oder die Freigabe über die Leiste des Browsers
    beenden, das zählt ebenfalls als reguläres Ende.
 
 Der Tab muss offen bleiben: Die Aufnahme entsteht im Browser, nicht auf dem
@@ -128,7 +135,7 @@ Server. Beim Versuch, das Fenster zu schließen, warnt der Browser.
 
 ### Kamera als Bildquelle
 
-Statt Bildschirm/Fenster/Tab lässt sich unter **Bildquelle → Kamera** jede
+Statt Bildschirm/Fenster/Tab lässt sich mit der Karte **Kamera** jede
 Kamera wählen, die der Browser kennt, auch virtuelle Kameras. Die Kamera liefert
 nur Bild, den Ton bitte über das Mikrofon dazunehmen. Während der Aufnahme kann
 man in Chrome/Edge zwischen Bildschirm und Kamera hin- und herwechseln. Die
@@ -145,7 +152,7 @@ man verbunden ist. Über einen Umweg geht es trotzdem:
    *Remoteaudio → Aufnahme → Von diesem Computer aufzeichnen* einstellen und
    auf dem Client ein Loopback-Gerät (VB-Cable/Stereomix) als Standard-
    Aufnahmegerät setzen.
-3. Im Recorder in der Sitzung **Bildquelle → Kamera** wählen, die OBS-Kamera
+3. Im Recorder in der Sitzung die Karte **Kamera** wählen, die OBS-Kamera
    auswählen und das Mikrofon dazunehmen.
 
 Das Bild läuft dabei komprimiert über RDP. Für Folien reicht das, für
@@ -199,7 +206,7 @@ wenn das Backend zwischendurch neu gestartet wurde.
 | Endpunkt | Zweck |
 |---|---|
 | `GET /api/recordings/capture/config` | Freischaltung, Größengrenze, Sprechererkennung |
-| `POST /api/recordings/capture/start` | Aufnahme anlegen (Titel, Auswertungsoptionen, Format) |
+| `POST /api/recordings/capture/start` | Aufnahme anlegen (Titel, Vorlage `summaryPrompt`/`summaryTemplateName`/`summaryModel`/`summaryTemperature`, Sprache, Zeitpunkt, Format) — `aiAnalysis` wird ignoriert, ausgewertet wird immer |
 | `POST /api/recordings/capture/{id}/chunk?seq=n` | Nächstes Stück (`application/octet-stream`) |
 | `POST /api/recordings/capture/{id}/heartbeat` | Lebenszeichen (z. B. während einer Pause) |
 | `POST /api/recordings/capture/{id}/stop` | Regulär beenden und auswerten lassen |
@@ -224,7 +231,8 @@ wenn das Backend zwischendurch neu gestartet wurde.
   Aufgenommen wird der Ton der geteilten Quelle (ganzer Bildschirm = der
   Standard-Ausgabemix, Tab = der Ton dieses Tabs). Wer wirklich ein einzelnes
   Ausgabegerät mitschneiden muss, richtet auf dem Client ein virtuelles
-  Loopback-Gerät ein (z. B. VB-Cable oder „Stereomix" unter Windows) — das
+  Loopback-Gerät ein (z. B. VB-Cable oder „Stereomix" unter Windows,
+  BlackHole auf dem Mac) — das
   erscheint dann als *Eingabegerät* und ist in der Mikrofon-Auswahl des Dialogs
   wählbar.
 - **Der Browser-Tab muss offen bleiben.** Serverseitig läuft dabei nichts, was
@@ -238,7 +246,8 @@ wenn das Backend zwischendurch neu gestartet wurde.
 |---|---|---|
 | Dialog meldet „nur über eine verschlüsselte Verbindung möglich" | Seite über `http://` aufgerufen, oder das Zertifikat ist dem Client nicht bekannt | Über die HTTPS-Adresse aufrufen; Zertifikat der internen CA auf den Clients verteilen |
 | „Kein Systemton" nach der Quellenauswahl | Haken „Systemaudio übertragen" / „Audio des Tabs teilen" nicht gesetzt | Quelle erneut auswählen und den Haken setzen |
-| Kein Systemton trotz Haken | Firefox (kann das nicht), Linux ohne PipeWire, macOS je nach Version eingeschränkt | Chrome oder Edge unter Windows verwenden; ersatzweise Mikrofon aufnehmen |
+| Kein Haken für Systemaudio im Freigabedialog | Safari und Firefox geben bei der Bildschirmfreigabe grundsätzlich keinen Ton weiter (der Dialog weist darauf hin) | Chrome oder Edge verwenden; sonst „Nur Mikrofon" oder ein Loopback-Gerät (BlackHole/VB-Cable) als Mikrofon |
+| Kein Systemton trotz Haken | Linux ohne PipeWire; macOS: Bildschirm-/Fensterton erst ab macOS 14.2 mit aktuellem Chrome/Edge | Auf dem Mac einen Browser-Tab mit „Tab-Audio teilen" freigeben; sonst Loopback-Gerät oder Mikrofon |
 | Aufnahme endet mit „Die Übertragung ist abgebrochen" | Netz weg oder Sitzung abgelaufen | Die bis dahin übertragene Aufnahme steht in der Liste und ist auswertbar; danach neu starten |
 | Fehler 413 beim Chunk | `capture.maxMegabytes` erreicht | Grenze im Admin-Bereich anheben oder kürzer/nur mit Ton aufnehmen |
 | Fehler 410 „Aufnahme ist nicht mehr aktiv" | Backend wurde während der Aufnahme neu gestartet | Nichts zu tun: Der Aufräumlauf schließt die Aufnahme mit den vorhandenen Daten ab |

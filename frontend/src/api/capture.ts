@@ -16,7 +16,7 @@ export interface CaptureConfig {
 
 export interface StartCaptureOptions {
   title?: string;
-  aiAnalysis: boolean;
+  /** Bildschirmaufnahmen werden immer ausgewertet – hier nur noch der Zeitpunkt. */
   processNow: boolean;
   diarize: boolean;
   /** false = nur Ton (der Bildschirm wird verworfen, sobald die Quelle steht). */
@@ -25,6 +25,12 @@ export interface StartCaptureOptions {
   sttLanguage?: string | null;
   /** Aufnahmeformat des Browsers, bestimmt die Dateiendung auf dem Server. */
   mimeType: string;
+  /** Auswertungs-Prompt der gewählten Vorlage; leer = Standardvorlage bzw. Admin-Vorgabe. */
+  summaryPrompt?: string | null;
+  /** Name der Vorlage – benennt später die erzeugte Fassung. */
+  summaryTemplateName?: string | null;
+  summaryModel?: string | null;
+  summaryTemperature?: number | null;
 }
 
 export function fetchCaptureConfig(): Promise<CaptureConfig> {

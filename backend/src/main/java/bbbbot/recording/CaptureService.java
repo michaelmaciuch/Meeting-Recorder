@@ -154,6 +154,26 @@ public class CaptureService {
     public Recording start(UUID ownerId, String title, boolean aiAnalysis, boolean processNow,
                            boolean diarize, boolean video, String sttLanguage, String mimeType)
             throws IOException {
+        return start(ownerId, title, aiAnalysis, processNow, diarize, video, sttLanguage, mimeType,
+                Summary.NONE);
+    }
+
+    /**
+     * Gewaehlte Auswertungs-Vorlage; alle Felder null = Vorgaben (Standardvorlage
+     * des Besitzers bzw. Admin-Prompt).
+     */
+    public record Summary(String prompt, String templateName, String model, Double temperature) {
+        public static final Summary NONE = new Summary(null, null, null, null);
+    }
+
+    /**
+     * Wie oben, zusaetzlich mit der Auswertungs-Vorlage. Sie wird schon beim
+     * Anlegen an der Aufnahme gespeichert, damit auch eine sofortige Auswertung
+     * nach dem Ende mit ihr laeuft.
+     */
+    public Recording start(UUID ownerId, String title, boolean aiAnalysis, boolean processNow,
+                           boolean diarize, boolean video, String sttLanguage, String mimeType,
+                           Summary summary) throws IOException {
         if (!settings.getBool(SettingsService.CAPTURE_ENABLED)) {
             throw new IllegalStateException("Bildschirmaufnahme ist nicht freigeschaltet");
         }
@@ -162,6 +182,11 @@ public class CaptureService {
         recording.setStatus(Recording.Status.RECORDING);
         recording.setCaptureLastChunkAt(Instant.now());
         recording.setSttLanguage(sttLanguage);
+        Summary chosen = summary == null ? Summary.NONE : summary;
+        recording.setSummaryPrompt(chosen.prompt());
+        recording.setSummaryTemplateName(chosen.templateName());
+        recording.setSummaryModel(chosen.model());
+        recording.setSummaryTemperature(chosen.temperature());
         recording.setTitle(title == null || title.isBlank()
                 ? "Bildschirmaufnahme " + LocalDateTime.now().format(TITLE_TIME)
                 : title.trim());
@@ -176,9 +201,10 @@ public class CaptureService {
         sessions.put(recording.getId(), new Session(ownerId, file, out, processNow));
 
         log.info("Bildschirmaufnahme {} gestartet (Nutzer {}, Format {}, Video={}, Analyse={}, "
-                        + "Diarisierung={}, Sprache={})",
+                        + "Diarisierung={}, Sprache={}, Vorlage={})",
                 recording.getId(), ownerId, mimeType, video, aiAnalysis, diarize,
-                sttLanguage == null ? "Standard" : sttLanguage);
+                sttLanguage == null ? "Standard" : sttLanguage,
+                chosen.templateName() == null ? "Standard" : chosen.templateName());
         return recording;
     }
 

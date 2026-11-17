@@ -106,6 +106,26 @@ class CaptureServiceTest {
     }
 
     @Test
+    void merktSichDieGewaehlteVorlage() throws Exception {
+        Recording recording = service.start(owner, "Test", true, false, false, true, null,
+                "video/webm;codecs=vp9,opus",
+                new CaptureService.Summary("Fasse zusammen", "Protokoll", "gpt-x", 0.2));
+
+        assertThat(recording.getSummaryPrompt()).isEqualTo("Fasse zusammen");
+        assertThat(recording.getSummaryTemplateName()).isEqualTo("Protokoll");
+        assertThat(recording.getSummaryModel()).isEqualTo("gpt-x");
+        assertThat(recording.getSummaryTemperature()).isEqualTo(0.2);
+    }
+
+    @Test
+    void ohneVorlageGeltenDieVorgaben() throws Exception {
+        Recording recording = start();
+
+        assertThat(recording.getSummaryPrompt()).isNull();
+        assertThat(recording.getSummaryTemplateName()).isNull();
+    }
+
+    @Test
     void ohneSprachwahlGiltDerAdminStandard() throws Exception {
         assertThat(start().getSttLanguage()).isNull();
     }
