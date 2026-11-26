@@ -549,18 +549,47 @@ export const fetchShares = createAsyncThunk<ShareView[], string, { rejectValue: 
 
 export const addShare = createAsyncThunk<
   ShareView,
-  { recordingId: string; userId?: string; groupId?: string },
+  { recordingId: string; userId?: string; groupId?: string; canWrite?: boolean },
   { rejectValue: string }
->('recordings/addShare', async ({ recordingId, userId, groupId }, { rejectWithValue }) => {
+>('recordings/addShare', async ({ recordingId, userId, groupId, canWrite }, { rejectWithValue }) => {
   try {
     return await api<ShareView>(`/api/recordings/${recordingId}/shares`, {
       method: 'POST',
-      body: userId ? { userId } : { groupId },
+      body: { ...(userId ? { userId } : { groupId }), canWrite: canWrite ?? false },
     });
   } catch (e) {
     return rejectWithValue(errorMessage(e));
   }
 });
+
+/** Recht einer Freigabe umstellen: nur ansehen oder auch bearbeiten (Issue #38). */
+export const updateSharePermission = createAsyncThunk<
+  ShareView,
+  { recordingId: string; shareId: string; canWrite: boolean },
+  { rejectValue: string }
+>('recordings/updateSharePermission', async ({ recordingId, shareId, canWrite }, { rejectWithValue }) => {
+  try {
+    return await api<ShareView>(`/api/recordings/${recordingId}/shares/${shareId}`, {
+      method: 'PUT',
+      body: { canWrite },
+    });
+  } catch (e) {
+    return rejectWithValue(errorMessage(e));
+  }
+});
+
+/** Eine direkt mit mir geteilte Aufnahme aus meiner Liste entfernen (Issue #33). */
+export const leaveShare = createAsyncThunk<string, string, { rejectValue: string }>(
+  'recordings/leaveShare',
+  async (recordingId, { rejectWithValue }) => {
+    try {
+      await api<void>(`/api/recordings/${recordingId}/shares/me`, { method: 'DELETE' });
+      return recordingId;
+    } catch (e) {
+      return rejectWithValue(errorMessage(e));
+    }
+  },
+);
 
 export const removeShare = createAsyncThunk<
   string,
@@ -730,6 +759,11 @@ const recordingsSlice = createSlice({
         // "25 von 340", nachdem eine Aufnahme verschwunden ist.
         if (state.items.length < before) state.total = Math.max(0, state.total - 1);
       })
+      .addCase(leaveShare.fulfilled, (state, action) => {
+        const before = state.items.length;
+        state.items = state.items.filter((r) => r.id !== action.payload);
+        if (state.items.length < before) state.total = Math.max(0, state.total - 1);
+      })
       .addCase(deleteRecordingVideo.fulfilled, (state, action) => {
         if (state.detail?.recording.id === action.payload.id) {
           state.detail.recording = action.payload;
@@ -835,6 +869,10 @@ const recordingsSlice = createSlice({
       })
       .addCase(removeShare.fulfilled, (state, action) => {
         state.shares = state.shares.filter((s) => s.id !== action.payload);
+      })
+      .addCase(updateSharePermission.fulfilled, (state, action) => {
+        const idx = state.shares.findIndex((s) => s.id === action.payload.id);
+        if (idx >= 0) state.shares[idx] = action.payload;
       })
       .addCase(fetchShareLinks.pending, (state) => {
         state.shareLinksLoading = true;

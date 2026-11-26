@@ -55,7 +55,8 @@ public class ProcessingQueueService {
         boolean windowOpen = isWindowOpen();
         List<ProcessingJob> queue = jobRepo.findByStatusInOrderByCreatedAtAsc(
                 List.of(ProcessingJob.Status.PENDING, ProcessingJob.Status.RUNNING));
-        List<ProcessingJob> failures = jobRepo.findTop20ByStatusOrderByFinishedAtDesc(
+        // Bestaetigte Fehlschlaege hat ein Admin schon bearbeitet (Issue #35)
+        List<ProcessingJob> failures = jobRepo.findTop20ByStatusAndAcknowledgedAtIsNullOrderByFinishedAtDesc(
                 ProcessingJob.Status.FAILED);
         List<ProcessingJob> recentDone = jobRepo.findTop50ByStatusOrderByFinishedAtDesc(
                 ProcessingJob.Status.DONE);
@@ -67,7 +68,7 @@ public class ProcessingQueueService {
                 settings.get(SettingsService.PROCESSING_WINDOW_END),
                 jobRepo.countByStatus(ProcessingJob.Status.PENDING),
                 jobRepo.countByStatus(ProcessingJob.Status.RUNNING),
-                jobRepo.countByStatus(ProcessingJob.Status.FAILED),
+                jobRepo.countByStatusAndAcknowledgedAtIsNull(ProcessingJob.Status.FAILED),
                 jobRepo.countByStatus(ProcessingJob.Status.DONE),
                 describe(queue, windowOpen, now),
                 describe(failures, windowOpen, now),
@@ -123,10 +124,45 @@ public class ProcessingQueueService {
         job.setSttMs(null);
         job.setCorrectionMs(null);
         job.setSummaryMs(null);
+        job.clearAcknowledgement();
         jobRepo.save(job);
         log.info("Auftrag {} wurde von Hand erneut angestossen (Aufnahme {})",
                 job.getId(), job.getRecordingId());
         return job;
+    }
+
+    /**
+     * Einen Fehlschlag als erledigt markieren (Issue #35): Der Admin hat sich
+     * darum gekuemmert, der Auftrag verschwindet aus der Fehlerliste. Er bleibt
+     * gescheitert und laesst sich ueber die Aufnahme weiterhin neu anstossen.
+     *
+     * @throws IllegalArgumentException wenn es den Auftrag nicht gibt
+     * @throws IllegalStateException    wenn er nicht gescheitert ist
+     */
+    public ProcessingJob acknowledge(UUID jobId, UUID adminId) {
+        ProcessingJob job = jobRepo.findById(jobId)
+                .orElseThrow(() -> new IllegalArgumentException("Auftrag nicht gefunden"));
+        if (job.getStatus() != ProcessingJob.Status.FAILED) {
+            throw new IllegalStateException(
+                    "Nur gescheiterte Auftraege lassen sich als erledigt markieren (Status: "
+                            + job.getStatus() + ")");
+        }
+        if (job.getAcknowledgedAt() == null) {
+            job.acknowledge(adminId, Instant.now());
+            jobRepo.save(job);
+            log.info("Fehlschlag {} (Aufnahme {}) als erledigt markiert", job.getId(), job.getRecordingId());
+        }
+        return job;
+    }
+
+    /** Alle offenen Fehlschlaege auf einmal als erledigt markieren. */
+    public int acknowledgeAll(UUID adminId) {
+        List<ProcessingJob> open = jobRepo.findByStatusAndAcknowledgedAtIsNull(ProcessingJob.Status.FAILED);
+        Instant now = Instant.now();
+        open.forEach(job -> job.acknowledge(adminId, now));
+        jobRepo.saveAll(open);
+        if (!open.isEmpty()) log.info("{} Fehlschlaege als erledigt markiert", open.size());
+        return open.size();
     }
 
     // ------------------------------------------------------------ Aufbereitung

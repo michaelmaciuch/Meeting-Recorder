@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { fetchGroups } from '../store/groupsSlice';
 import { api, errorMessage } from '../api/client';
 import { useI18n } from '../i18n';
+import Icon from './Icon';
 import type { BotTemplateShareView, BotTemplateView, UserView } from '../types';
 
 interface BotTemplateShareDialogProps {
@@ -138,6 +139,7 @@ export default function BotTemplateShareDialog({ template, onClose }: BotTemplat
               className="btn btn-ghost btn-sm btn-danger-text"
               onClick={() => void remove(share.id)}
             >
+              <Icon name="trash" />
               {t('share.remove')}
             </button>
           </li>

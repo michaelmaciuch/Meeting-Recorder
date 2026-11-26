@@ -290,7 +290,7 @@ class MigrationSchemaIT {
                 .extracting(ProcessingJob::getId)
                 .containsExactly(wartend.getId());
 
-        assertThat(jobRepo.findTop20ByStatusOrderByFinishedAtDesc(ProcessingJob.Status.FAILED))
+        assertThat(jobRepo.findTop20ByStatusAndAcknowledgedAtIsNullOrderByFinishedAtDesc(ProcessingJob.Status.FAILED))
                 .singleElement()
                 .satisfies(j -> assertThat(j.getLastError()).isEqualTo("Whisper nicht erreichbar"));
 

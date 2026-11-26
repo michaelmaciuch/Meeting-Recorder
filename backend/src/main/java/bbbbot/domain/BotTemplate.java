@@ -113,6 +113,10 @@ public class BotTemplate {
     @Column(length = 255)
     private String appOrigin;
 
+    /** Schlagworte, die jede Aufnahme dieser Vorlage automatisch bekommt; eines je Zeile (#36). */
+    @Column(columnDefinition = "text")
+    private String autoTags;
+
     @Column(nullable = false)
     private Instant createdAt;
 
@@ -174,6 +178,12 @@ public class BotTemplate {
     public String getScheduleTimeZone() { return scheduleTimeZone; }
     public void setScheduleTimeZone(String scheduleTimeZone) { this.scheduleTimeZone = scheduleTimeZone; }
 
+    public java.util.List<String> getAutoTags() {
+        return bbbbot.recording.RecordingTagService.parseAutoTags(autoTags);
+    }
+    public void setAutoTags(java.util.List<String> tags) {
+        this.autoTags = bbbbot.recording.RecordingTagService.formatAutoTags(tags);
+    }
     public String getSummaryPreset() { return summaryPreset; }
     public void setSummaryPreset(String summaryPreset) { this.summaryPreset = summaryPreset; }
 

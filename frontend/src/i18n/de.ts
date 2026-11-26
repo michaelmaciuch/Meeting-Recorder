@@ -121,6 +121,8 @@ export const de = {
   },
 
   bots: {
+    tagsHelp:
+      'Diese Schlagworte bekommt jede Aufnahme dieses Bots automatisch. Mit Enter oder Komma übernehmen.',
     heading: 'Bots',
     startSection: 'Bot starten',
     meetingUrl: 'Meeting-URL *',
@@ -255,6 +257,9 @@ export const de = {
         SUNDAY: 'Sonntag',
       },
     },
+    tagsLabel: 'Schlagworte',
+    tagsHelp:
+      'Diese Schlagworte bekommt jede Aufnahme des Bots automatisch – du musst sie nicht mehr von Hand setzen. Mit Enter oder Komma übernehmen. Gilt für Aufnahmen ab dem nächsten Bot-Start.',
     presetLabel: 'Auswertungs-Vorlage',
     presetHelp:
       'Mit dieser Vorlage werden die Aufnahmen des Bots im Anschluss ausgewertet – schon die erste Auswertung. „Standard" nimmt deine Standardvorlage, ohne sie die Vorgabe des Administrators (ab Werk „Freie Struktur"). Eine eigene Vorlage wird bei jedem Start frisch gelesen, Änderungen daran wirken also auch hier.',
@@ -286,6 +291,12 @@ export const de = {
     empty: 'Diese Aufnahme ist bisher mit niemandem geteilt.',
     groupPrefix: 'Gruppe: {{name}}',
     remove: 'Entfernen',
+    permissionLabel: 'Berechtigung',
+    permissionRead: 'Kann ansehen',
+    permissionWrite: 'Kann bearbeiten',
+    permissionReadHint: 'Empfänger sehen Aufnahme, Transkript und Zusammenfassung, ändern aber nichts.',
+    permissionWriteHint:
+      'Empfänger dürfen alles bearbeiten wie du – Titel, Schlagworte, Sprecher, Auswertung, Unterlagen und Freigaben. Löschen bleibt dir vorbehalten.',
     linkHeading: 'Link zum Teilen',
     linkIntro:
       'Ein Link, den du weitergeben kannst. Zwei Arten: kontogebunden (Empfänger meldet sich an und bekommt die Aufnahme dabei automatisch freigegeben) oder ohne Anmeldung (wer die Adresse kennt, sieht die Aufnahme). Chat- und Sitzungsprotokoll bleiben in beiden Fällen intern; jeder Link ist jederzeit widerrufbar.',
@@ -939,6 +950,10 @@ export const de = {
     downloadSummary: 'Zusammenfassung herunterladen',
     downloadSummaryWord: 'Zusammenfassung als Word',
     share: 'Teilen',
+    leaveShare: 'Aus meiner Liste entfernen',
+    confirmLeaveTitle: 'Freigabe entfernen?',
+    confirmLeaveMessage:
+      'Die Aufnahme verschwindet aus deiner Liste. Sie bleibt beim Besitzer erhalten; sehen kannst du sie erst wieder, wenn sie erneut mit dir geteilt wird.',
     videoHeading: 'Video',
     videoDownload: 'Video herunterladen',
     videoFailed: 'Das Video konnte nicht erstellt werden.',
@@ -1206,6 +1221,12 @@ export const de = {
     processingWaits: 'wartet auf Zeitfenster',
     processingAttemptOf: '{{attempts}} von {{max}}',
     processingRetry: 'Erneut versuchen',
+    processingAcknowledge: 'Erledigt',
+    processingAcknowledgeHint:
+      'Du hast dich darum gekümmert: Der Fehlschlag verschwindet aus dieser Liste und zählt nicht mehr mit. Die Aufnahme lässt sich weiterhin neu auswerten.',
+    processingAcknowledgeAll: 'Alle als erledigt markieren',
+    processingAcknowledgeIntro:
+      'Mit „Erledigt" verschwindet ein Fehlschlag aus der Liste, nachdem du dich darum gekümmert hast. „Erneut versuchen" stößt den Auftrag sofort neu an.',
     processingRetryHint:
       'Setzt den Auftrag zurück und stößt ihn sofort an – unabhängig vom Zeitfenster. Der Versuchszähler beginnt neu.',
     processingStepStt: 'Spracherkennung',

@@ -1940,6 +1940,7 @@ tbody tr:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
   padding: 0.45rem 0;
   border-bottom: 1px solid var(--border);
@@ -1948,6 +1949,26 @@ tbody tr:hover {
 
 .share-list li:last-child {
   border-bottom: none;
+}
+
+.share-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.share-item-actions select {
+  width: auto;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.4rem;
+}
+
+/* Strich-Icons in Knöpfen (Issue #37): sitzen über .btn { gap } neben dem Text */
+.icon {
+  flex-shrink: 0;
+  width: 1.05em;
+  height: 1.05em;
 }
 
 .group-card-head {
@@ -3036,6 +3057,10 @@ tbody tr:hover {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
+}
+
+.row-actions .btn {
+  white-space: nowrap;
 }
 
 .transcript-variant {

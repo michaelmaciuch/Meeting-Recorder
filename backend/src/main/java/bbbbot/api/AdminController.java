@@ -323,6 +323,26 @@ public class AdminController {
         return processing();
     }
 
+    /** Fehlschlag als erledigt markieren - er verschwindet aus der Liste (Issue #35). */
+    @PostMapping("/processing/jobs/{jobId}/acknowledge")
+    public Dtos.ProcessingQueueView acknowledgeJob(@PathVariable UUID jobId) {
+        try {
+            queue.acknowledge(jobId, bbbbot.auth.CurrentUser.get().getId());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+        }
+        return processing();
+    }
+
+    /** Alle offenen Fehlschlaege als erledigt markieren. */
+    @PostMapping("/processing/failures/acknowledge")
+    public Dtos.ProcessingQueueView acknowledgeAllFailures() {
+        queue.acknowledgeAll(bbbbot.auth.CurrentUser.get().getId());
+        return processing();
+    }
+
     private Dtos.AdminUserView adminView(AppUser user,
                                          Map<UUID, List<Dtos.ActiveRecordingView>> running) {
         return Dtos.AdminUserView.of(user, UserActivityService.isOnline(user.getLastSeenAt()),

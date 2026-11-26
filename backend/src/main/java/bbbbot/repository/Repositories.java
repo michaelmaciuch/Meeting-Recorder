@@ -165,6 +165,22 @@ public interface Repositories {
                or s.granteeGroupId in (select g.id from UserGroup g where g.ownerId = :userId))
             """)
         boolean hasAccess(@Param("recordingId") UUID recordingId, @Param("userId") UUID userId);
+
+        /**
+         * Alle Freigaben, ueber die der Nutzer an die genannten Aufnahmen kommt -
+         * direkt oder ueber eine Gruppe. Daraus ergeben sich Schreibrecht und ob
+         * er sich selbst wieder austragen kann, fuer eine ganze Liste in EINER Abfrage.
+         */
+        @Query("""
+            select s from ShareGrant s where s.recordingId in :recordingIds and
+              (s.granteeUserId = :userId
+               or s.granteeGroupId in (select m.groupId from GroupMember m where m.userId = :userId)
+               or s.granteeGroupId in (select g.id from UserGroup g where g.ownerId = :userId))
+            """)
+        List<ShareGrant> findGrantsFor(@Param("recordingIds") java.util.Collection<UUID> recordingIds,
+                                       @Param("userId") UUID userId);
+
+        Optional<ShareGrant> findByRecordingIdAndGranteeUserId(UUID recordingId, UUID userId);
     }
 
     interface ShareLinkRepo extends JpaRepository<ShareLink, UUID> {
@@ -185,8 +201,13 @@ public interface Repositories {
         /** Die Schlange: wartende und laufende Auftraege, aelteste zuerst. */
         List<ProcessingJob> findByStatusInOrderByCreatedAtAsc(List<ProcessingJob.Status> statuses);
 
-        /** Die letzten Fehlschlaege - der Grund steht im Auftrag. */
-        List<ProcessingJob> findTop20ByStatusOrderByFinishedAtDesc(ProcessingJob.Status status);
+        /** Die letzten noch nicht bestaetigten Fehlschlaege - der Grund steht im Auftrag. */
+        List<ProcessingJob> findTop20ByStatusAndAcknowledgedAtIsNullOrderByFinishedAtDesc(ProcessingJob.Status status);
+
+        /** Offene (nicht bestaetigte) Auftraege eines Status - fuer die Fehlerzahl. */
+        long countByStatusAndAcknowledgedAtIsNull(ProcessingJob.Status status);
+
+        List<ProcessingJob> findByStatusAndAcknowledgedAtIsNull(ProcessingJob.Status status);
 
         /**
          * Die zuletzt fertig gewordenen Auftraege als Stichprobe fuer die

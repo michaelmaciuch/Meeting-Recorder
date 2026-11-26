@@ -69,7 +69,7 @@ public class RecordingDocumentController {
     public List<Dtos.RecordingDocumentView> add(@PathVariable UUID id,
                                                 @RequestParam("file") MultipartFile file) {
         AppUser user = CurrentUser.get();
-        Recording recording = access.requireOwner(id, user);
+        Recording recording = access.requireWritable(id, user);
         if (!documents.isEnabled()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Beigefuegte Unterlagen sind auf diesem Server abgeschaltet");
@@ -107,7 +107,7 @@ public class RecordingDocumentController {
     public List<Dtos.RecordingDocumentView> extract(@PathVariable UUID id,
                                                     @PathVariable UUID documentId) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         documents.retry(requireDocument(id, documentId));
         return list(id);
     }
@@ -116,7 +116,7 @@ public class RecordingDocumentController {
     public List<Dtos.RecordingDocumentView> delete(@PathVariable UUID id,
                                                    @PathVariable UUID documentId) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         documents.delete(requireDocument(id, documentId));
         return list(id);
     }

@@ -37,6 +37,60 @@ public class RecordingTagService {
         this.recordingRepo = recordingRepo;
     }
 
+    // ------------------------------------------- automatische Schlagworte (#36)
+
+    /**
+     * Schlagworte, die ein Bot automatisch an seine Aufnahmen haengt, pruefen
+     * und bereinigen: leere Eintraege fallen weg, Doppelte (ohne Ruecksicht auf
+     * Gross-/Kleinschreibung) ebenso.
+     *
+     * @throws IllegalArgumentException bei zu langem Schlagwort oder zu vielen
+     */
+    public static List<String> cleanAutoTags(List<String> raw) {
+        if (raw == null) return List.of();
+        Map<String, String> byKey = new LinkedHashMap<>();
+        for (String r : raw) {
+            String name = RecordingTag.normalizeName(r);
+            if (name.isEmpty()) continue;
+            if (name.length() > RecordingTag.MAX_LENGTH) {
+                throw new IllegalArgumentException(
+                        "Schlagwort ist zu lang (max. " + RecordingTag.MAX_LENGTH + " Zeichen)");
+            }
+            byKey.putIfAbsent(RecordingTag.normalizeKey(name), name);
+        }
+        if (byKey.size() > MAX_TAGS_PER_RECORDING) {
+            throw new IllegalArgumentException(
+                    "Mehr als " + MAX_TAGS_PER_RECORDING + " Schlagworte je Aufnahme sind nicht moeglich");
+        }
+        return List.copyOf(byKey.values());
+    }
+
+    /** Gespeicherte Form: ein Schlagwort je Zeile; null bei keinem. */
+    public static String formatAutoTags(List<String> tags) {
+        return tags == null || tags.isEmpty() ? null : String.join("\n", tags);
+    }
+
+    public static List<String> parseAutoTags(String stored) {
+        if (stored == null || stored.isBlank()) return List.of();
+        return stored.lines().map(String::strip).filter(t -> !t.isEmpty()).toList();
+    }
+
+    /**
+     * Automatische Schlagworte an eine neue Aufnahme haengen. Scheitert eines
+     * (etwa weil die Obergrenze erreicht ist), bleibt die Aufnahme trotzdem
+     * bestehen - Schlagworte lassen sich von Hand nachtragen.
+     */
+    public void applyAutoTags(UUID recordingId, List<String> tags) {
+        for (String tag : tags) {
+            try {
+                addTag(recordingId, tag);
+            } catch (RuntimeException e) {
+                log.warn("Aufnahme {}: automatisches Schlagwort '{}' nicht gesetzt: {}",
+                        recordingId, tag, e.getMessage());
+            }
+        }
+    }
+
     /** Ein Schlagwort samt Haeufigkeit fuer Filterleiste und Vorschlagsliste. */
     public record TagCount(String name, long count) {}
 

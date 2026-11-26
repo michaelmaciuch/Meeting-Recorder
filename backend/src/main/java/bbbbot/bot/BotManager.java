@@ -57,6 +57,16 @@ public class BotManager {
                                             String sttLanguage, SummaryChoice summary,
                                             UUID botTemplateId, Instant scheduledStopAt,
                                             String appOrigin, UUID userId) {
+        return startBot(meetingUrl, botName, autoRecord, recordVideo, aiAnalysis, diarize, sttLanguage,
+                summary, botTemplateId, scheduledStopAt, appOrigin, userId, java.util.List.of());
+    }
+
+    /** @param autoTags Schlagworte, die jede Aufnahme dieser Session automatisch bekommt */
+    public synchronized BotSession startBot(String meetingUrl, String botName, boolean autoRecord,
+                                            boolean recordVideo, boolean aiAnalysis, boolean diarize,
+                                            String sttLanguage, SummaryChoice summary,
+                                            UUID botTemplateId, Instant scheduledStopAt,
+                                            String appOrigin, UUID userId, java.util.List<String> autoTags) {
         if (instances.size() >= props.getBots().getMaxConcurrent()) {
             throw new IllegalStateException("Maximale Anzahl gleichzeitiger Bots erreicht ("
                     + props.getBots().getMaxConcurrent() + ")");
@@ -70,6 +80,7 @@ public class BotManager {
         session.setSummaryChoice(summary);
         session.setBotTemplateId(botTemplateId);
         session.setScheduledStopAt(scheduledStopAt);
+        session.setAutoTags(autoTags);
         sessionRepo.save(session);
 
         BotConfig config = BotConfig.fromSettings(settings).withFallbackPublicUrl(appOrigin);

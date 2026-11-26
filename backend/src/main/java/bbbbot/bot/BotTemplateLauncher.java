@@ -63,7 +63,7 @@ public class BotTemplateLauncher {
                 template.isRecordVideo(), template.isAiAnalysis(), diarize,
                 template.getSttLanguage(), resolveSummary(template), template.getId(),
                 scheduledStopAt, appOrigin != null ? appOrigin : template.getAppOrigin(),
-                template.getOwnerId());
+                template.getOwnerId(), template.getAutoTags());
     }
 
     /**

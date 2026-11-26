@@ -173,6 +173,8 @@ export interface CreateBotRequest extends SummarySelection {
    * Admin-Standard, `auto` = Whisper erkennt sie selbst.
    */
   sttLanguage?: string | null;
+  /** Schlagworte, die jede Aufnahme dieses Bots automatisch bekommt. */
+  tags?: string[];
 }
 
 /**
@@ -210,6 +212,8 @@ export interface BotTemplateView {
   ownerName: string | null;
   /** Anzahl der Freigaben – nur bei eigenen Vorlagen. */
   shareCount: number;
+  /** Schlagworte, die jede Aufnahme dieser Vorlage automatisch bekommt. */
+  tags: string[];
 }
 
 /** Freigabe einer Bot-Vorlage: genau eines von user/group ist gesetzt. */
@@ -260,6 +264,8 @@ export interface BotTemplateRequest extends SummarySelection {
   sttLanguage?: string | null;
   schedule?: BotScheduleRequest | null;
   summaryPreset?: string | null;
+  /** Schlagworte, die jede Aufnahme automatisch bekommt. */
+  tags?: string[];
 }
 
 export interface BotSessionHistoryView {
@@ -313,6 +319,10 @@ export interface RecordingView {
   tags: string[];
   mine: boolean;
   owner: UserView | null;
+  /** Bearbeiten erlaubt: eigene Aufnahme oder Freigabe mit Schreibrecht. Löschen bleibt beim Besitzer. */
+  canEdit: boolean;
+  /** Direkt mit mir geteilt – ich kann die Freigabe selbst wieder entfernen. */
+  canLeave: boolean;
 }
 
 export type SegmentStatus =
@@ -606,6 +616,8 @@ export interface ShareView {
   recordingId: string;
   user: UserView | null;
   group: GroupView | null;
+  /** true = Empfänger darf bearbeiten (nicht löschen); false = nur ansehen. */
+  canWrite: boolean;
   createdAt: string;
 }
 

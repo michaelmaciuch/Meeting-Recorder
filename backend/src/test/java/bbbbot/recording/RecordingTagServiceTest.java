@@ -149,4 +149,35 @@ class RecordingTagServiceTest {
     private static Recording accessible() {
         return Recording.start(null, UUID.randomUUID(), null, "/tmp/x", false, true, false);
     }
+
+    // ------------------------------------- automatische Schlagworte (#36)
+
+    @Test
+    void autoTagsWerdenBereinigtUndEntdoppelt() {
+        assertThat(RecordingTagService.cleanAutoTags(List.of(" Jour  fixe ", "", "jour fixe", "Team")))
+                .containsExactly("Jour fixe", "Team");
+        assertThat(RecordingTagService.cleanAutoTags(null)).isEmpty();
+    }
+
+    @Test
+    void autoTagsZuLangOderZuVieleWerdenAbgelehnt() {
+        assertThatThrownBy(() -> RecordingTagService.cleanAutoTags(List.of("x".repeat(RecordingTag.MAX_LENGTH + 1))))
+                .isInstanceOf(IllegalArgumentException.class);
+        List<String> many = new ArrayList<>();
+        for (int i = 0; i <= RecordingTagService.MAX_TAGS_PER_RECORDING; i++) many.add("t" + i);
+        assertThatThrownBy(() -> RecordingTagService.cleanAutoTags(many))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void autoTagsGespeicherteFormUndAnwenden() {
+        String stored = RecordingTagService.formatAutoTags(List.of("Jour fixe", "Team"));
+        assertThat(RecordingTagService.parseAutoTags(stored)).containsExactly("Jour fixe", "Team");
+        assertThat(RecordingTagService.formatAutoTags(List.of())).isNull();
+
+        service.applyAutoTags(recordingId, List.of("Jour fixe", "Team"));
+        assertThat(stored().stream().map(RecordingTag::getName)).containsExactlyInAnyOrder("Jour fixe", "Team");
+    }
+
+    private List<RecordingTag> stored() { return stored; }
 }

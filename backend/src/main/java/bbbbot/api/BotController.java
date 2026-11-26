@@ -115,9 +115,15 @@ public class BotController {
                 RecordingController.checkTemplateName(request.summaryTemplateName()),
                 PromptTemplateController.checkModel(request.summaryModel()),
                 PromptTemplateController.checkTemperature(request.summaryTemperature()));
+        List<String> tags;
+        try {
+            tags = bbbbot.recording.RecordingTagService.cleanAutoTags(request.tags());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
         try {
             BotSession session = botManager.startBot(url, botName, autoRecord, recordVideo, aiAnalysis,
-                    diarize, sttLanguage, summary, null, null, RequestOrigin.current(), user.getId());
+                    diarize, sttLanguage, summary, null, null, RequestOrigin.current(), user.getId(), tags);
             return viewOf(session, user);
         } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());

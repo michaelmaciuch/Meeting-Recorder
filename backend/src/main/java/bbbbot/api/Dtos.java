@@ -97,14 +97,24 @@ public final class Dtos {
                                   Boolean recordVideo, Boolean aiAnalysis, Boolean diarize,
                                   String sttLanguage, String summaryPrompt,
                                   String summaryTemplateName, String summaryModel,
-                                  Double summaryTemperature) {
+                                  Double summaryTemperature, List<String> tags) {
 
         /** Aeltere Aufrufer ohne Auswertungs-Vorlage. */
         public StartBotRequest(String meetingUrl, String botName, Boolean autoRecord,
                                Boolean recordVideo, Boolean aiAnalysis, Boolean diarize,
                                String sttLanguage) {
             this(meetingUrl, botName, autoRecord, recordVideo, aiAnalysis, diarize, sttLanguage,
-                    null, null, null, null);
+                    null, null, null, null, null);
+        }
+
+        /** Aufrufer ohne automatische Schlagworte. */
+        public StartBotRequest(String meetingUrl, String botName, Boolean autoRecord,
+                               Boolean recordVideo, Boolean aiAnalysis, Boolean diarize,
+                               String sttLanguage, String summaryPrompt,
+                               String summaryTemplateName, String summaryModel,
+                               Double summaryTemperature) {
+            this(meetingUrl, botName, autoRecord, recordVideo, aiAnalysis, diarize, sttLanguage,
+                    summaryPrompt, summaryTemplateName, summaryModel, summaryTemperature, null);
         }
     }
 
@@ -126,7 +136,8 @@ public final class Dtos {
                                   String summaryPrompt, String summaryTemplateName,
                                   String summaryModel, Double summaryTemperature,
                                   Instant createdAt, Instant updatedAt,
-                                  boolean mine, String ownerName, long shareCount) {
+                                  boolean mine, String ownerName, long shareCount,
+                                  List<String> tags) {
         public static BotTemplateView of(BotTemplate t, Instant now) {
             return of(t, now, true, null, 0);
         }
@@ -138,7 +149,7 @@ public final class Dtos {
                     t.isAutoRecord(), t.isRecordVideo(), t.isAiAnalysis(), t.isDiarize(),
                     t.getSttLanguage(), BotScheduleView.of(t, now), t.getSummaryPreset(),
                     summary.prompt(), summary.templateName(), summary.model(), summary.temperature(),
-                    t.getCreatedAt(), t.getUpdatedAt(), mine, ownerName, shareCount);
+                    t.getCreatedAt(), t.getUpdatedAt(), mine, ownerName, shareCount, t.getAutoTags());
         }
     }
 
@@ -187,14 +198,27 @@ public final class Dtos {
                                      Boolean diarize, String sttLanguage,
                                      BotScheduleRequest schedule, String summaryPreset,
                                      String summaryPrompt, String summaryTemplateName,
-                                     String summaryModel, Double summaryTemperature) {
+                                     String summaryModel, Double summaryTemperature,
+                                     List<String> tags) {
 
         /** Vorlage ohne Zeitplan und mit der Auswertungs-Vorgabe des Admins. */
         public BotTemplateRequest(String name, String meetingUrl, String botName,
                                   Boolean autoRecord, Boolean recordVideo, Boolean aiAnalysis,
                                   Boolean diarize, String sttLanguage) {
             this(name, meetingUrl, botName, autoRecord, recordVideo, aiAnalysis, diarize,
-                    sttLanguage, null, null, null, null, null, null);
+                    sttLanguage, null, null, null, null, null, null, null);
+        }
+
+        /** Vorlage ohne automatische Schlagworte. */
+        public BotTemplateRequest(String name, String meetingUrl, String botName,
+                                  Boolean autoRecord, Boolean recordVideo, Boolean aiAnalysis,
+                                  Boolean diarize, String sttLanguage,
+                                  BotScheduleRequest schedule, String summaryPreset,
+                                  String summaryPrompt, String summaryTemplateName,
+                                  String summaryModel, Double summaryTemperature) {
+            this(name, meetingUrl, botName, autoRecord, recordVideo, aiAnalysis, diarize,
+                    sttLanguage, schedule, summaryPreset, summaryPrompt, summaryTemplateName,
+                    summaryModel, summaryTemperature, null);
         }
     }
 
@@ -381,19 +405,30 @@ public final class Dtos {
                                 Instant startedAt, Instant endedAt, Long durationMs,
                                 String discardReason, boolean recordVideo, boolean aiAnalysis,
                                 String videoStatus, String source, List<String> tags,
-                                boolean mine, UserView owner) {
+                                boolean mine, UserView owner, boolean canEdit, boolean canLeave) {
         public static RecordingView of(Recording r, boolean mine, AppUser owner) {
             return of(r, mine, owner, List.of());
         }
 
         public static RecordingView of(Recording r, boolean mine, AppUser owner, List<String> tags) {
+            return of(r, mine, owner, tags, new bbbbot.sharing.AccessService.Permissions(mine, false));
+        }
+
+        /**
+         * @param permissions {@code canEdit}: bearbeiten erlaubt (Besitzer oder
+         *                    Freigabe mit Schreibrecht); {@code canLeave}: direkte
+         *                    Freigabe an mich, die ich selbst entfernen kann
+         */
+        public static RecordingView of(Recording r, boolean mine, AppUser owner, List<String> tags,
+                                       bbbbot.sharing.AccessService.Permissions permissions) {
             Recording.Source src = r.getSource() == null ? Recording.Source.BOT : r.getSource();
             return new RecordingView(r.getId(), r.getTitle(), r.getStatus().name(), r.getMeetingUrl(),
                     r.getStartedAt(), r.getEndedAt(), r.getDurationMs(), r.getDiscardReason(),
                     r.isRecordVideo(), r.isAiAnalysis(),
                     r.getVideoStatus() == null ? null : r.getVideoStatus().name(),
                     src.name(), tags == null ? List.of() : tags,
-                    mine, owner == null ? null : UserView.of(owner));
+                    mine, owner == null ? null : UserView.of(owner),
+                    mine || permissions.canEdit(), !mine && permissions.canLeave());
         }
     }
 
@@ -565,9 +600,17 @@ public final class Dtos {
                                  String correctedTranscript, List<TranscriptEntry> correctedEntries,
                                  boolean hasCorrected, String correctionStatus) {}
 
-    public record ShareRequest(UUID userId, UUID groupId) {}
+    /** @param canWrite true = Empfaenger darf bearbeiten (nicht loeschen); null = nur ansehen */
+    public record ShareRequest(UUID userId, UUID groupId, Boolean canWrite) {
+        public ShareRequest(UUID userId, UUID groupId) {
+            this(userId, groupId, null);
+        }
+    }
 
-    public record ShareView(UUID id, UUID recordingId, UserView user, GroupView group, Instant createdAt) {}
+    public record SharePermissionRequest(boolean canWrite) {}
+
+    public record ShareView(UUID id, UUID recordingId, UserView user, GroupView group,
+                            boolean canWrite, Instant createdAt) {}
 
     /**
      * Oeffentlicher Freigabe-Link. {@code token} ist das Zugriffsmerkmal; die

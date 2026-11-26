@@ -193,6 +193,36 @@ export const retryProcessingJob = createAsyncThunk<
   }
 });
 
+/** Fehlschlag als erledigt markieren – er verschwindet aus der Liste (Issue #35). */
+export const acknowledgeProcessingJob = createAsyncThunk<
+  ProcessingQueueView,
+  string,
+  { rejectValue: string }
+>('admin/acknowledgeProcessingJob', async (jobId, { rejectWithValue }) => {
+  try {
+    return await api<ProcessingQueueView>(`/api/admin/processing/jobs/${jobId}/acknowledge`, {
+      method: 'POST',
+    });
+  } catch (e) {
+    return rejectWithValue(errorMessage(e));
+  }
+});
+
+/** Alle offenen Fehlschläge als erledigt markieren. */
+export const acknowledgeAllFailures = createAsyncThunk<
+  ProcessingQueueView,
+  void,
+  { rejectValue: string }
+>('admin/acknowledgeAllFailures', async (_, { rejectWithValue }) => {
+  try {
+    return await api<ProcessingQueueView>('/api/admin/processing/failures/acknowledge', {
+      method: 'POST',
+    });
+  } catch (e) {
+    return rejectWithValue(errorMessage(e));
+  }
+});
+
 const adminSlice = createSlice({
   name: 'admin',
   initialState,
@@ -256,6 +286,12 @@ const adminSlice = createSlice({
         state.processingError = action.payload ?? translate('errors.processingLoad');
       })
       .addCase(retryProcessingJob.fulfilled, (state, action) => {
+        state.processing = action.payload;
+      })
+      .addCase(acknowledgeProcessingJob.fulfilled, (state, action) => {
+        state.processing = action.payload;
+      })
+      .addCase(acknowledgeAllFailures.fulfilled, (state, action) => {
         state.processing = action.payload;
       })
       .addCase(setUserAdmin.fulfilled, (state, action) => {

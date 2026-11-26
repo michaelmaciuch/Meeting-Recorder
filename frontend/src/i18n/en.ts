@@ -119,6 +119,7 @@ export const en: typeof de = {
   },
 
   bots: {
+    tagsHelp: 'Every recording of this bot gets these tags automatically. Press Enter or comma to add.',
     heading: 'Bots',
     startSection: 'Start a bot',
     meetingUrl: 'Meeting URL *',
@@ -251,6 +252,9 @@ export const en: typeof de = {
         SUNDAY: 'Sunday',
       },
     },
+    tagsLabel: 'Tags',
+    tagsHelp:
+      'Every recording of this bot gets these tags automatically – no need to set them by hand. Press Enter or comma to add. Applies to recordings from the next bot start on.',
     presetLabel: 'Analysis template',
     presetHelp:
       'The bot\'s recordings are analysed with this template afterwards – starting with the very first analysis. "Default" uses your default template, otherwise the administrator\'s setting (out of the box "Free structure"). An own template is read fresh on every start, so changes to it apply here too.',
@@ -282,6 +286,12 @@ export const en: typeof de = {
     empty: 'This recording has not been shared with anyone yet.',
     groupPrefix: 'Group: {{name}}',
     remove: 'Remove',
+    permissionLabel: 'Permission',
+    permissionRead: 'Can view',
+    permissionWrite: 'Can edit',
+    permissionReadHint: 'Recipients see the recording, transcript and summary but cannot change anything.',
+    permissionWriteHint:
+      'Recipients may edit everything you can – title, tags, speakers, analysis, documents and shares. Only you can delete it.',
     linkHeading: 'Link for sharing',
     linkIntro:
       'A link you can pass on. Two kinds: account-bound (the recipient signs in and the recording is shared with their account automatically) or without sign-in (anyone who knows the address can see the recording). Chat and session logs stay internal either way; every link can be revoked at any time.',
@@ -916,6 +926,10 @@ export const en: typeof de = {
     downloadSummary: 'Download summary',
     downloadSummaryWord: 'Summary as Word',
     share: 'Share',
+    leaveShare: 'Remove from my list',
+    confirmLeaveTitle: 'Remove share?',
+    confirmLeaveMessage:
+      'The recording disappears from your list. It stays with its owner; you will only see it again if it is shared with you again.',
     videoHeading: 'Video',
     videoDownload: 'Download video',
     videoFailed: 'The video could not be created.',
@@ -1178,6 +1192,12 @@ export const en: typeof de = {
     processingWaits: 'waiting for window',
     processingAttemptOf: '{{attempts}} of {{max}}',
     processingRetry: 'Retry',
+    processingAcknowledge: 'Done',
+    processingAcknowledgeHint:
+      'You have taken care of it: the failure disappears from this list and no longer counts. The recording can still be analysed again.',
+    processingAcknowledgeAll: 'Mark all as done',
+    processingAcknowledgeIntro:
+      '"Done" removes a failure from the list once you have taken care of it. "Retry" runs the job again right away.',
     processingRetryHint:
       'Resets the job and starts it right away – regardless of the window. The attempt counter starts over.',
     processingStepStt: 'Speech recognition',

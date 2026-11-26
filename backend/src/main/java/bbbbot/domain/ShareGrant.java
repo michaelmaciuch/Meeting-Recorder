@@ -28,6 +28,10 @@ public class ShareGrant {
     @Column(nullable = false)
     private Instant createdAt;
 
+    /** Schreibrecht: bearbeiten wie der Besitzer, nur nicht loeschen (Issue #38). */
+    @Column(nullable = false)
+    private boolean canWrite;
+
     public static ShareGrant forUser(UUID recordingId, UUID userId, UUID createdBy) {
         ShareGrant s = base(recordingId, createdBy);
         s.granteeUserId = userId;
@@ -55,4 +59,6 @@ public class ShareGrant {
     public UUID getGranteeGroupId() { return granteeGroupId; }
     public UUID getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
+    public boolean isCanWrite() { return canWrite; }
+    public void setCanWrite(boolean canWrite) { this.canWrite = canWrite; }
 }

@@ -13,7 +13,9 @@ import {
   fetchShares,
   removeShare,
   removeShareLink,
+  updateSharePermission,
 } from '../store/recordingsSlice';
+import Icon from './Icon';
 import { fetchGroups } from '../store/groupsSlice';
 import { errorMessage, fetchShareLinkConfig, shareLinkUrl } from '../api/client';
 import { formatDateTime } from '../utils/format';
@@ -35,6 +37,8 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
     useAppSelector((s) => s.recordings);
   const groups = useAppSelector((s) => s.groups.items);
   const [selectedGroupId, setSelectedGroupId] = useState('');
+  /** Recht für neue Freigaben: nur ansehen (Standard) oder auch bearbeiten (Issue #38). */
+  const [newCanWrite, setNewCanWrite] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [expiresInDays, setExpiresInDays] = useState('');
@@ -63,7 +67,7 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
     setError(null);
     setBusy(true);
     try {
-      await dispatch(addShare({ recordingId, userId: user.id })).unwrap();
+      await dispatch(addShare({ recordingId, userId: user.id, canWrite: newCanWrite })).unwrap();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -76,7 +80,9 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
     setError(null);
     setBusy(true);
     try {
-      await dispatch(addShare({ recordingId, groupId: selectedGroupId })).unwrap();
+      await dispatch(
+        addShare({ recordingId, groupId: selectedGroupId, canWrite: newCanWrite }),
+      ).unwrap();
       setSelectedGroupId('');
     } catch (e) {
       setError(errorMessage(e));
@@ -89,6 +95,15 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
     setError(null);
     try {
       await dispatch(removeShare({ recordingId, shareId })).unwrap();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  const handlePermission = async (shareId: string, canWrite: boolean) => {
+    setError(null);
+    try {
+      await dispatch(updateSharePermission({ recordingId, shareId, canWrite })).unwrap();
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -129,6 +144,21 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
   return (
     <Modal title={t('share.title')} onClose={onClose} wide>
       {error && <Alert kind="error">{error}</Alert>}
+
+      <div className="form-field">
+        <label htmlFor="share-permission">{t('share.permissionLabel')}</label>
+        <select
+          id="share-permission"
+          value={newCanWrite ? 'write' : 'read'}
+          onChange={(e) => setNewCanWrite(e.target.value === 'write')}
+        >
+          <option value="read">{t('share.permissionRead')}</option>
+          <option value="write">{t('share.permissionWrite')}</option>
+        </select>
+        <span className="muted upload-preset-hint">
+          {newCanWrite ? t('share.permissionWriteHint') : t('share.permissionReadHint')}
+        </span>
+      </div>
 
       <div className="form-field">
         <label>{t('share.withUser')}</label>
@@ -181,13 +211,24 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
                 ? `${share.user.displayName} (${share.user.username})`
                 : t('share.groupPrefix', { name: share.group?.name ?? '–' })}
             </span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm btn-danger-text"
-              onClick={() => handleRemove(share.id)}
-            >
-              {t('share.remove')}
-            </button>
+            <span className="share-item-actions">
+              <select
+                aria-label={t('share.permissionLabel')}
+                value={share.canWrite ? 'write' : 'read'}
+                onChange={(e) => handlePermission(share.id, e.target.value === 'write')}
+              >
+                <option value="read">{t('share.permissionRead')}</option>
+                <option value="write">{t('share.permissionWrite')}</option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm btn-danger-text"
+                onClick={() => handleRemove(share.id)}
+              >
+                <Icon name="trash" />
+                {t('share.remove')}
+              </button>
+            </span>
           </li>
         ))}
       </ul>
@@ -239,6 +280,7 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
             onClick={handleCreateLink}
             disabled={linkBusy}
           >
+            <Icon name="link" />
             {linkBusy ? t('share.linkCreating') : t('share.linkCreate')}
           </button>
         </div>
@@ -281,6 +323,7 @@ export default function ShareDialog({ recordingId, onClose }: ShareDialogProps) 
               className="btn btn-ghost btn-sm btn-danger-text"
               onClick={() => setConfirmRevoke(link.id)}
             >
+              <Icon name="trash" />
               {t('share.linkRevoke')}
             </button>
           </div>

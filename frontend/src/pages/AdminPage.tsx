@@ -9,6 +9,8 @@ import {
   createLocalUser,
   resetUserPassword,
   retryProcessingJob,
+  acknowledgeProcessingJob,
+  acknowledgeAllFailures,
   saveAuthConfig,
   saveSettings,
   setUserAdmin,
@@ -16,6 +18,7 @@ import {
 } from '../store/adminSlice';
 import Spinner from '../components/Spinner';
 import Alert from '../components/Alert';
+import Icon from '../components/Icon';
 import HelpTip from '../components/HelpTip';
 import { api, errorMessage } from '../api/client';
 import StatusBadge from '../components/StatusBadge';
@@ -1408,6 +1411,30 @@ function ProcessingTab() {
     return () => window.clearInterval(timer);
   }, [dispatch]);
 
+  const handleAcknowledge = async (jobId: string) => {
+    setActionError(null);
+    setBusyJobId(jobId);
+    try {
+      await dispatch(acknowledgeProcessingJob(jobId)).unwrap();
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
+  const handleAcknowledgeAll = async () => {
+    setActionError(null);
+    setBusyJobId('all');
+    try {
+      await dispatch(acknowledgeAllFailures()).unwrap();
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
   const handleRetry = async (jobId: string) => {
     setActionError(null);
     setBusyJobId(jobId);
@@ -1495,16 +1522,33 @@ function ProcessingTab() {
       </section>
 
       <section>
-        <h2>{t('admin.processingFailuresTitle')}</h2>
+        <div className="section-head">
+          <h2>{t('admin.processingFailuresTitle')}</h2>
+          {processing.failures.length > 1 && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={busyJobId !== null}
+              onClick={handleAcknowledgeAll}
+            >
+              <Icon name="check" />
+              {t('admin.processingAcknowledgeAll')}
+            </button>
+          )}
+        </div>
         {processing.failures.length === 0 ? (
           <p className="muted">{t('admin.processingFailuresEmpty')}</p>
         ) : (
-          <JobTable
-            jobs={processing.failures}
-            showError
-            onRetry={handleRetry}
-            busyJobId={busyJobId}
-          />
+          <>
+            <p className="muted">{t('admin.processingAcknowledgeIntro')}</p>
+            <JobTable
+              jobs={processing.failures}
+              showError
+              onRetry={handleRetry}
+              onAcknowledge={handleAcknowledge}
+              busyJobId={busyJobId}
+            />
+          </>
         )}
       </section>
 
@@ -1572,12 +1616,15 @@ function JobTable({
   showWaiting = false,
   showError = false,
   onRetry,
+  onAcknowledge,
   busyJobId,
 }: {
   jobs: ProcessingJobView[];
   showWaiting?: boolean;
   showError?: boolean;
   onRetry?: (jobId: string) => void;
+  /** Fehlschlag als erledigt markieren (Issue #35). */
+  onAcknowledge?: (jobId: string) => void;
   busyJobId?: string | null;
 }) {
   const { t } = useI18n();
@@ -1594,7 +1641,7 @@ function JobTable({
               {showWaiting && <th>{t('admin.processingColWaiting')}</th>}
               <th>{t('admin.processingColSteps')}</th>
               {showError && <th>{t('admin.processingColError')}</th>}
-              {onRetry && <th></th>}
+              {(onRetry || onAcknowledge) && <th></th>}
             </tr>
           </thead>
           <tbody>
@@ -1638,19 +1685,36 @@ function JobTable({
                 {showWaiting && <td>{formatShortDuration(job.waitingMs)}</td>}
                 <td className="cell-steps">{stepSummary(job, t)}</td>
                 {showError && <td className="cell-error">{job.lastError ?? '–'}</td>}
-                {onRetry && (
+                {(onRetry || onAcknowledge) && (
                   <td>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={busyJobId !== null && busyJobId !== undefined}
-                      title={t('admin.processingRetryHint')}
-                      onClick={() => onRetry(job.id)}
-                    >
-                      {busyJobId === job.id
-                        ? t('common.pleaseWait')
-                        : t('admin.processingRetry')}
-                    </button>
+                    <div className="row-actions">
+                      {onRetry && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={busyJobId !== null && busyJobId !== undefined}
+                          title={t('admin.processingRetryHint')}
+                          onClick={() => onRetry(job.id)}
+                        >
+                          <Icon name="refresh" />
+                          {busyJobId === job.id
+                            ? t('common.pleaseWait')
+                            : t('admin.processingRetry')}
+                        </button>
+                      )}
+                      {onAcknowledge && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={busyJobId !== null && busyJobId !== undefined}
+                          title={t('admin.processingAcknowledgeHint')}
+                          onClick={() => onAcknowledge(job.id)}
+                        >
+                          <Icon name="check" />
+                          {t('admin.processingAcknowledge')}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 )}
               </tr>

@@ -85,11 +85,14 @@ public class RecordingService {
      */
     private static final long STUCK_VIDEO_GRACE_MINUTES = 90;
 
+    private final RecordingTagService tagService;
+
     public RecordingService(AppProperties props, FfmpegService ffmpeg, SettingsService settings,
                             RecordingRepo recordingRepo, RecordingSegmentRepo segmentRepo,
                             ProcessingJobRepo jobRepo, BotSessionRepo sessionRepo,
                             bbbbot.sharing.BotTemplateAccess templateAccess,
-                            bbbbot.storage.FileStore store) {
+                            bbbbot.storage.FileStore store, RecordingTagService tagService) {
+        this.tagService = tagService;
         this.props = props;
         this.ffmpeg = ffmpeg;
         this.settings = settings;
@@ -132,7 +135,26 @@ public class RecordingService {
         log.info("Aufnahme {} angelegt (Verzeichnis {}, Video={}, Analyse={})",
                 recording.getId(), dir, recordVideo, aiAnalysis);
         shareWithTemplateRecipients(recording, botSessionId);
+        applySessionTags(recording, botSessionId);
         return recording;
+    }
+
+    /**
+     * Automatische Schlagworte des Bots (aus der Vorlage oder dem Startformular)
+     * an die neue Aufnahme haengen (Issue #36). Wie die Freigabe darf das die
+     * Aufnahme nie verhindern.
+     */
+    private void applySessionTags(Recording recording, UUID botSessionId) {
+        if (botSessionId == null) return;
+        try {
+            sessionRepo.findById(botSessionId)
+                    .map(BotSession::getAutoTags)
+                    .filter(tags -> !tags.isEmpty())
+                    .ifPresent(tags -> tagService.applyAutoTags(recording.getId(), tags));
+        } catch (RuntimeException e) {
+            log.warn("Aufnahme {}: automatische Schlagworte nicht gesetzt: {}",
+                    recording.getId(), e.getMessage());
+        }
     }
 
     /**

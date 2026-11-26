@@ -89,6 +89,10 @@ public class BotSession {
      */
     private Instant scheduledStopAt;
 
+    /** Schlagworte fuer die Aufnahmen dieser Session (Stand beim Start); eines je Zeile (#36). */
+    @Column(columnDefinition = "text")
+    private String autoTags;
+
     public static BotSession create(String meetingUrl, String botName, UUID createdBy, boolean autoRecord,
                                     boolean recordVideo, boolean aiAnalysis, boolean diarize) {
         BotSession s = new BotSession();
@@ -140,6 +144,12 @@ public class BotSession {
     }
     public UUID getBotTemplateId() { return botTemplateId; }
     public void setBotTemplateId(UUID botTemplateId) { this.botTemplateId = botTemplateId; }
+    public java.util.List<String> getAutoTags() {
+        return bbbbot.recording.RecordingTagService.parseAutoTags(autoTags);
+    }
+    public void setAutoTags(java.util.List<String> tags) {
+        this.autoTags = bbbbot.recording.RecordingTagService.formatAutoTags(tags);
+    }
     public Instant getScheduledStopAt() { return scheduledStopAt; }
     public void setScheduledStopAt(Instant scheduledStopAt) { this.scheduledStopAt = scheduledStopAt; }
 }

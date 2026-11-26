@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { copyToClipboard } from '../utils/clipboard';
+import Icon from './Icon';
 import { useI18n } from '../i18n';
 
 interface CopyButtonProps {
@@ -32,6 +33,7 @@ export default function CopyButton({ value, className }: CopyButtonProps) {
       className={className ?? 'btn btn-ghost btn-sm'}
       onClick={() => void handleCopy()}
     >
+      <Icon name={copied ? 'check' : 'copy'} />
       <span className="copy-labels">
         <span aria-hidden={copied} className={copied ? 'copy-label-off' : undefined}>
           {t('common.copy')}

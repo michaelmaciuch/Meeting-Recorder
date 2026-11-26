@@ -444,8 +444,10 @@ public class RecordingController {
     /** Schlagworte aller Treffer in einer Abfrage, nicht pro Zeile. */
     private List<Dtos.RecordingView> toViews(List<Recording> recordings, AppUser user) {
         Map<UUID, List<String>> tags = tagService.tagsOf(recordings);
+        Map<UUID, AccessService.Permissions> permissions = access.permissions(recordings, user);
         return recordings.stream()
-                .map(r -> toView(r, user, tags.getOrDefault(r.getId(), List.of())))
+                .map(r -> toView(r, user, tags.getOrDefault(r.getId(), List.of()),
+                        permissions.getOrDefault(r.getId(), AccessService.Permissions.NONE)))
                 .toList();
     }
 
@@ -467,7 +469,7 @@ public class RecordingController {
     @PostMapping("/{id}/tags")
     public List<String> addTag(@PathVariable UUID id, @RequestBody Dtos.TagRequest request) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         try {
             return tagService.addTag(id, request.name());
         } catch (IllegalArgumentException e) {
@@ -479,7 +481,7 @@ public class RecordingController {
     @DeleteMapping("/{id}/tags")
     public List<String> removeTag(@PathVariable UUID id, @RequestParam String name) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         return tagService.removeTag(id, name);
     }
 
@@ -491,7 +493,7 @@ public class RecordingController {
     @PutMapping("/{id}/title")
     public Dtos.RecordingView rename(@PathVariable UUID id, @RequestBody Dtos.TitleRequest request) {
         AppUser user = CurrentUser.get();
-        Recording recording = access.requireOwner(id, user);
+        Recording recording = access.requireWritable(id, user);
         recording.setTitle(requireTitle(request.title()));
         return toView(recordingRepo.save(recording), user);
     }
@@ -709,7 +711,7 @@ public class RecordingController {
     public Dtos.ParticipantView renameParticipant(@PathVariable UUID id, @PathVariable UUID participantId,
                                                   @RequestBody Dtos.ParticipantUpdateRequest request) {
         AppUser user = CurrentUser.get();
-        Recording recording = access.requireOwner(id, user);
+        Recording recording = access.requireWritable(id, user);
         String name = request.displayName() == null ? "" : request.displayName().trim();
         if (name.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name darf nicht leer sein");
@@ -731,7 +733,7 @@ public class RecordingController {
     /** Namensvorschlag uebernehmen: wird zum Anzeigenamen, der Vorschlag entfaellt (nur Besitzer). */
     @PostMapping("/{id}/participants/{participantId}/suggestion/accept")
     public Dtos.ParticipantView acceptNameSuggestion(@PathVariable UUID id, @PathVariable UUID participantId) {
-        Recording recording = access.requireOwner(id, CurrentUser.get());
+        Recording recording = access.requireWritable(id, CurrentUser.get());
         Participant participant = requireParticipant(id, participantId);
         if (participant.getSuggestedName() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Kein offener Namensvorschlag");
@@ -746,7 +748,7 @@ public class RecordingController {
     /** Namensvorschlag verwerfen; der Name bleibt wie er ist (nur Besitzer). */
     @DeleteMapping("/{id}/participants/{participantId}/suggestion")
     public Dtos.ParticipantView dismissNameSuggestion(@PathVariable UUID id, @PathVariable UUID participantId) {
-        access.requireOwner(id, CurrentUser.get());
+        access.requireWritable(id, CurrentUser.get());
         Participant participant = requireParticipant(id, participantId);
         participant.clearSuggestion();
         participantRepo.save(participant);
@@ -760,7 +762,7 @@ public class RecordingController {
      */
     @PostMapping("/{id}/participants/suggest")
     public List<Dtos.ParticipantView> suggestNames(@PathVariable UUID id) {
-        Recording recording = access.requireOwner(id, CurrentUser.get());
+        Recording recording = access.requireWritable(id, CurrentUser.get());
         if (!speakerNaming.isEnabled()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Namensvorschlaege sind im Admin-Bereich ausgeschaltet");
@@ -802,7 +804,7 @@ public class RecordingController {
         // Nur der Besitzer: Anders als "Jetzt auswerten" (beschleunigt nur)
         // veraendert die Nur-Transkription das Ergebnis eines evtl. wartenden
         // automatischen Jobs - das darf kein Freigabe-Empfaenger ausloesen.
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         try {
             ProcessingJob job = processingService.enqueueTranscribeOnly(id);
             // Sofort anstossen statt auf den Scheduler zu warten
@@ -821,7 +823,7 @@ public class RecordingController {
     @PostMapping("/{id}/reprocess")
     public Dtos.JobView reprocess(@PathVariable UUID id) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         try {
             ProcessingJob job = processingService.enqueueReprocess(id);
             // Sofort anstossen statt auf den Scheduler zu warten
@@ -844,7 +846,7 @@ public class RecordingController {
     public Dtos.SummaryOptionsView updateSummaryOptions(@PathVariable UUID id,
                                                         @RequestBody Dtos.SummaryOptionsRequest request) {
         AppUser user = CurrentUser.get();
-        Recording recording = access.requireOwner(id, user);
+        Recording recording = access.requireWritable(id, user);
 
         String prompt = requireSummaryPrompt(request.prompt());
         Integer maxWords = request.maxWords();
@@ -897,7 +899,7 @@ public class RecordingController {
     @PostMapping("/{id}/retranscribe")
     public Dtos.JobView retranscribe(@PathVariable UUID id) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         try {
             ProcessingJob job = processingService.enqueueRetranscribe(id);
             // Sofort anstossen statt auf den Scheduler zu warten
@@ -913,14 +915,14 @@ public class RecordingController {
     @GetMapping("/{id}/shares")
     public List<Dtos.ShareView> shares(@PathVariable UUID id) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         return shareRepo.findByRecordingId(id).stream().map(this::toShareView).toList();
     }
 
     @PostMapping("/{id}/shares")
     public Dtos.ShareView share(@PathVariable UUID id, @RequestBody Dtos.ShareRequest request) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         if ((request.userId() == null) == (request.groupId() == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Entweder userId oder groupId angeben");
@@ -941,14 +943,45 @@ public class RecordingController {
             }
             grant = ShareGrant.forGroup(id, group.getId(), user.getId());
         }
+        grant.setCanWrite(Boolean.TRUE.equals(request.canWrite()));
         shareRepo.save(grant);
         return toShareView(grant);
+    }
+
+    /** Recht einer bestehenden Freigabe umstellen: nur ansehen oder auch bearbeiten (Issue #38). */
+    @PutMapping("/{id}/shares/{shareId}")
+    public Dtos.ShareView updateShare(@PathVariable UUID id, @PathVariable UUID shareId,
+                                      @RequestBody Dtos.SharePermissionRequest request) {
+        AppUser user = CurrentUser.get();
+        access.requireWritable(id, user);
+        ShareGrant grant = shareRepo.findById(shareId)
+                .filter(s -> s.getRecordingId().equals(id))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Freigabe nicht gefunden"));
+        grant.setCanWrite(request.canWrite());
+        shareRepo.save(grant);
+        return toShareView(grant);
+    }
+
+    /**
+     * Eine mit mir geteilte Aufnahme aus meiner Liste entfernen (Issue #33).
+     * Geht nur fuer eine direkte Freigabe an mich - eine Gruppenfreigabe gilt
+     * fuer alle Mitglieder, die kann nur verwalten, wer die Aufnahme bearbeiten darf.
+     */
+    @DeleteMapping("/{id}/shares/me")
+    public void leaveShare(@PathVariable UUID id) {
+        AppUser user = CurrentUser.get();
+        access.requireReadable(id, user);
+        ShareGrant grant = shareRepo.findByRecordingIdAndGranteeUserId(id, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Diese Aufnahme ist ueber eine Gruppe mit dir geteilt - "
+                                + "entfernen kann sie nur, wer sie bearbeiten darf"));
+        shareRepo.delete(grant);
     }
 
     @DeleteMapping("/{id}/shares/{shareId}")
     public void unshare(@PathVariable UUID id, @PathVariable UUID shareId) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         shareRepo.findById(shareId)
                 .filter(s -> s.getRecordingId().equals(id))
                 .ifPresent(shareRepo::delete);
@@ -959,7 +992,7 @@ public class RecordingController {
     @GetMapping("/{id}/share-links")
     public List<Dtos.ShareLinkView> shareLinks(@PathVariable UUID id) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         return shareLinkService.linksOf(id).stream()
                 .map(l -> Dtos.ShareLinkView.of(l, shareLinkService.requiresLogin(l)))
                 .toList();
@@ -978,7 +1011,7 @@ public class RecordingController {
     public Dtos.ShareLinkView createShareLink(@PathVariable UUID id,
                                              @RequestBody(required = false) Dtos.ShareLinkRequest request) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         Integer days = request == null ? null : request.expiresInDays();
         if (days != null && (days < 1 || days > ShareLinkService.MAX_EXPIRY_DAYS)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -1004,7 +1037,7 @@ public class RecordingController {
     @DeleteMapping("/{id}/share-links/{linkId}")
     public void deleteShareLink(@PathVariable UUID id, @PathVariable UUID linkId) {
         AppUser user = CurrentUser.get();
-        access.requireOwner(id, user);
+        access.requireWritable(id, user);
         shareLinkService.findOfRecording(id, linkId).ifPresent(shareLinkService::delete);
     }
 
@@ -1043,7 +1076,7 @@ public class RecordingController {
     public Dtos.SummaryView updateSummary(@PathVariable UUID id, @PathVariable UUID summaryId,
                                           @RequestBody Dtos.SummaryUpdateRequest request) {
         AppUser user = CurrentUser.get();
-        Recording recording = access.requireOwner(id, user);
+        Recording recording = access.requireWritable(id, user);
         String markdown = request.markdown();
         if (markdown == null || markdown.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -1073,7 +1106,7 @@ public class RecordingController {
     public List<Dtos.SummaryView> makeSummaryCurrent(@PathVariable UUID id,
                                                      @PathVariable UUID summaryId) {
         AppUser user = CurrentUser.get();
-        Recording recording = access.requireOwner(id, user);
+        Recording recording = access.requireWritable(id, user);
         Summary summary = summaryRepo.findById(summaryId)
                 .filter(s -> s.getRecordingId().equals(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Zusammenfassung nicht gefunden"));
@@ -1093,7 +1126,7 @@ public class RecordingController {
     @DeleteMapping("/{id}/summaries/{summaryId}")
     public List<Dtos.SummaryView> deleteSummary(@PathVariable UUID id, @PathVariable UUID summaryId) {
         AppUser user = CurrentUser.get();
-        Recording recording = access.requireOwner(id, user);
+        Recording recording = access.requireWritable(id, user);
         summaryRepo.findById(summaryId)
                 .filter(s -> s.getRecordingId().equals(id))
                 .ifPresent(summaryRepo::delete);
@@ -1121,8 +1154,14 @@ public class RecordingController {
     }
 
     private Dtos.RecordingView toView(Recording recording, AppUser user, List<String> tags) {
+        return toView(recording, user, tags, access.permissions(recording, user));
+    }
+
+    private Dtos.RecordingView toView(Recording recording, AppUser user, List<String> tags,
+                                      AccessService.Permissions permissions) {
         AppUser owner = userRepo.findById(recording.getOwnerId()).orElse(null);
-        return Dtos.RecordingView.of(recording, recording.getOwnerId().equals(user.getId()), owner, tags);
+        return Dtos.RecordingView.of(recording, recording.getOwnerId().equals(user.getId()), owner, tags,
+                permissions);
     }
 
     private Dtos.ShareView toShareView(ShareGrant grant) {
@@ -1131,7 +1170,8 @@ public class RecordingController {
         Dtos.GroupView groupView = grant.getGranteeGroupId() == null ? null
                 : groupRepo.findById(grant.getGranteeGroupId())
                         .map(g -> Dtos.GroupView.of(g, grant.getCreatedBy())).orElse(null);
-        return new Dtos.ShareView(grant.getId(), grant.getRecordingId(), userView, groupView, grant.getCreatedAt());
+        return new Dtos.ShareView(grant.getId(), grant.getRecordingId(), userView, groupView,
+                grant.isCanWrite(), grant.getCreatedAt());
     }
 
     private void deleteDirectory(Path dir) {

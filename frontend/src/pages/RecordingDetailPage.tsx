@@ -20,11 +20,13 @@ import {
   resolveNameSuggestion,
   suggestSpeakerNames,
   updateSummary,
+  leaveShare,
 } from '../store/recordingsSlice';
 import StatusBadge from '../components/StatusBadge';
 import Spinner from '../components/Spinner';
 import Alert from '../components/Alert';
 import ConfirmDialog from '../components/ConfirmDialog';
+import Icon from '../components/Icon';
 import Markdown from '../components/Markdown';
 import ShareDialog from '../components/ShareDialog';
 import TranscriptList from '../components/TranscriptList';
@@ -113,6 +115,8 @@ export default function RecordingDetailPage() {
   const [tab, setTab] = useState<TabKey>('summary');
   const [shareOpen, setShareOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaveBusy, setLeaveBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [confirmDeleteVideo, setConfirmDeleteVideo] = useState(false);
   const [deleteVideoBusy, setDeleteVideoBusy] = useState(false);
@@ -270,7 +274,7 @@ export default function RecordingDetailPage() {
    * Der Server verlangt dasselbe: eigene Aufnahme, nichts läuft, nicht in Aufnahme.
    */
   const canReanalyze =
-    rec.mine &&
+    rec.canEdit &&
     detail.summaries.length > 0 &&
     !hasActiveJob &&
     rec.status !== 'RECORDING' &&
@@ -360,6 +364,20 @@ export default function RecordingDetailPage() {
     }
   };
 
+  /** Direkt mit mir geteilte Aufnahme aus meiner Liste entfernen (Issue #33). */
+  const handleLeave = async () => {
+    setActionError(null);
+    setLeaveBusy(true);
+    try {
+      await dispatch(leaveShare(id)).unwrap();
+      navigate('/recordings');
+    } catch (e) {
+      setActionError(errorMessage(e));
+      setLeaveBusy(false);
+      setConfirmLeave(false);
+    }
+  };
+
   const handleRename = async () => {
     if (titleDraft === null || !titleDraft.trim()) return;
     setActionError(null);
@@ -423,12 +441,13 @@ export default function RecordingDetailPage() {
                 {rec.title ??
                   t('recordingDetail.fallbackTitle', { date: formatDateTime(rec.startedAt) })}
               </h1>
-              {rec.mine && (
+              {rec.canEdit && (
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() => setTitleDraft(rec.title ?? '')}
                 >
+                  <Icon name="edit" />
                   {t('recordingDetail.rename')}
                 </button>
               )}
@@ -467,7 +486,7 @@ export default function RecordingDetailPage() {
           <div className="meta-row">
             <span className="meta-label">{t('recordingDetail.tags')}</span>
             <span className="meta-value">
-              <TagEditor recordingId={rec.id} tags={rec.tags} editable={rec.mine} />
+              <TagEditor recordingId={rec.id} tags={rec.tags} editable={rec.canEdit} />
             </span>
           </div>
           {rec.discardReason && (
@@ -489,7 +508,7 @@ export default function RecordingDetailPage() {
               {t('recordingDetail.reprocess')}
             </button>
           )}
-          {rec.mine &&
+          {rec.canEdit &&
             (rec.status === 'DONE' || rec.status === 'FAILED' || rec.status === 'TRANSCRIBED') &&
             detail.segments.some((s) => s.hasAudio) &&
             !hasActiveJob && (
@@ -502,7 +521,7 @@ export default function RecordingDetailPage() {
                 {t('recordingDetail.retranscribe')}
               </button>
             )}
-          {rec.mine && rec.status !== 'RECORDING' && rec.status !== 'FINALIZING' && (
+          {rec.canEdit && rec.status !== 'RECORDING' && rec.status !== 'FINALIZING' && (
             <button type="button" className="btn" onClick={() => setSummaryOptionsOpen(true)}>
               {t('recordingDetail.summaryOptions')}
               {(detail.summaryOptions.prompt !== null ||
@@ -515,12 +534,14 @@ export default function RecordingDetailPage() {
           )}
           {hasAudio && (
             <a className="btn" href={fullAudioDownloadUrl(id)}>
+              <Icon name="download" />
               {t('recordingDetail.downloadAudio')}
             </a>
           )}
           {hasDownloadableSummary && (
             <>
               <a className="btn" href={summaryDownloadUrl(id)}>
+                <Icon name="download" />
                 {t('recordingDetail.downloadSummary')}
               </a>
               <a
@@ -528,12 +549,14 @@ export default function RecordingDetailPage() {
                 href={summaryDownloadUrl(id, 'doc')}
                 title={t('recordingDetail.downloadWordHint')}
               >
+                <Icon name="download" />
                 {t('recordingDetail.downloadSummaryWord')}
               </a>
             </>
           )}
-          {rec.mine && (
+          {rec.canEdit && (
             <button type="button" className="btn" onClick={() => setShareOpen(true)}>
+              <Icon name="share" />
               {t('recordingDetail.share')}
             </button>
           )}
@@ -543,7 +566,14 @@ export default function RecordingDetailPage() {
               className="btn btn-danger"
               onClick={() => setConfirmDelete(true)}
             >
+              <Icon name="trash" />
               {t('common.delete')}
+            </button>
+          )}
+          {rec.canLeave && (
+            <button type="button" className="btn" onClick={() => setConfirmLeave(true)}>
+              <Icon name="leave" />
+              {t('recordingDetail.leaveShare')}
             </button>
           )}
         </div>
@@ -561,6 +591,7 @@ export default function RecordingDetailPage() {
               <video controls preload="metadata" src={videoUrl(id)} className="video-player" />
               <div>
                 <a className="btn btn-ghost btn-sm" href={videoDownloadUrl(id)} download>
+                  <Icon name="download" />
                   {t('recordingDetail.videoDownload')}
                 </a>
                 {rec.mine && (
@@ -569,6 +600,7 @@ export default function RecordingDetailPage() {
                     className="btn btn-ghost btn-sm"
                     onClick={() => setConfirmDeleteVideo(true)}
                   >
+                    <Icon name="trash" />
                     {t('recordingDetail.videoDelete')}
                   </button>
                 )}
@@ -772,11 +804,11 @@ export default function RecordingDetailPage() {
             recordingId={id}
             participants={detail.participants}
             participantsLog={detail.participantsLog}
-            canEdit={rec.mine}
+            canEdit={rec.canEdit}
           />
         )}
 
-        {tab === 'documents' && <DocumentsTab recordingId={id} canEdit={rec.mine} />}
+        {tab === 'documents' && <DocumentsTab recordingId={id} canEdit={rec.canEdit} />}
 
         {tab === 'jobs' && (
           detail.jobs.length === 0 ? (
@@ -860,6 +892,16 @@ export default function RecordingDetailPage() {
           busy={deleteVideoBusy}
           onConfirm={handleDeleteVideo}
           onCancel={() => setConfirmDeleteVideo(false)}
+        />
+      )}
+      {confirmLeave && (
+        <ConfirmDialog
+          title={t('recordingDetail.confirmLeaveTitle')}
+          message={t('recordingDetail.confirmLeaveMessage')}
+          confirmLabel={t('recordingDetail.leaveShare')}
+          busy={leaveBusy}
+          onConfirm={handleLeave}
+          onCancel={() => setConfirmLeave(false)}
         />
       )}
       {confirmDelete && (
@@ -1521,7 +1563,7 @@ function SummaryTab({
                 })}`
               : ''}
           </span>
-          {rec.mine && editId !== shown.id && (
+          {rec.canEdit && editId !== shown.id && (
             <div className="summary-actions">
               {shown.status === 'DONE' && shown.markdown && (
                 <button

@@ -246,6 +246,11 @@ public class BotTemplateController {
         template.setSttLanguage(RecordingController.requireSttLanguage(request.sttLanguage()));
         applySchedule(template, request.schedule());
         applySummary(template, request);
+        try {
+            template.setAutoTags(bbbbot.recording.RecordingTagService.cleanAutoTags(request.tags()));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     /**

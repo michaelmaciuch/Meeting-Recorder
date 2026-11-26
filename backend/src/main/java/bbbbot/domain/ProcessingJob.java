@@ -80,6 +80,14 @@ public class ProcessingJob {
 
     private Long summaryMs;
 
+    /**
+     * Ein Admin hat den Fehlschlag gesehen und sich darum gekuemmert (Issue #35).
+     * Der Auftrag bleibt FAILED, verschwindet aber aus der Fehlerliste.
+     */
+    private Instant acknowledgedAt;
+
+    private UUID acknowledgedBy;
+
     public static ProcessingJob create(UUID recordingId, boolean immediate) {
         ProcessingJob j = new ProcessingJob();
         j.id = UUID.randomUUID();
@@ -119,6 +127,16 @@ public class ProcessingJob {
     public void setCorrectionMs(Long correctionMs) { this.correctionMs = correctionMs; }
     public Long getSummaryMs() { return summaryMs; }
     public void setSummaryMs(Long summaryMs) { this.summaryMs = summaryMs; }
+    public Instant getAcknowledgedAt() { return acknowledgedAt; }
+    public UUID getAcknowledgedBy() { return acknowledgedBy; }
+    public void acknowledge(UUID adminId, Instant at) {
+        this.acknowledgedAt = at;
+        this.acknowledgedBy = adminId;
+    }
+    public void clearAcknowledgement() {
+        this.acknowledgedAt = null;
+        this.acknowledgedBy = null;
+    }
 
     /**
      * Kurzform dessen, was dieser Auftrag tut - fuer die Admin-Uebersicht.

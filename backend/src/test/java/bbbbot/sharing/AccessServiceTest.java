@@ -1,5 +1,6 @@
 package bbbbot.sharing;
 
+import java.util.List;
 import bbbbot.domain.AppUser;
 import bbbbot.domain.Recording;
 import bbbbot.repository.Repositories.RecordingRepo;
@@ -88,5 +89,56 @@ class AccessServiceTest {
         assertThatThrownBy(() -> access.requireOwner(missing, owner))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("404");
+    }
+
+    // ------------------------------------------------ Schreibrecht (Issue #38)
+
+    private bbbbot.domain.ShareGrant grant(boolean canWrite) {
+        bbbbot.domain.ShareGrant g = bbbbot.domain.ShareGrant.forUser(recording.getId(), other.getId(), owner.getId());
+        g.setCanWrite(canWrite);
+        return g;
+    }
+
+    @Test
+    void lesefreigabeErlaubtKeinBearbeiten() {
+        when(shareRepo.hasAccess(recording.getId(), other.getId())).thenReturn(true);
+        when(shareRepo.findGrantsFor(List.of(recording.getId()), other.getId())).thenReturn(List.of(grant(false)));
+        assertThatThrownBy(() -> access.requireWritable(recording.getId(), other))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("403")
+                .hasMessageContaining("nur zum Ansehen");
+    }
+
+    @Test
+    void schreibfreigabeErlaubtBearbeitenAberNichtLoeschen() {
+        when(shareRepo.findGrantsFor(List.of(recording.getId()), other.getId())).thenReturn(List.of(grant(true)));
+        assertThat(access.requireWritable(recording.getId(), other)).isSameAs(recording);
+        assertThatThrownBy(() -> access.requireOwner(recording.getId(), other))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("403");
+    }
+
+    @Test
+    void besitzerUndAdminDuerfenImmerBearbeiten() {
+        assertThat(access.requireWritable(recording.getId(), owner)).isSameAs(recording);
+        assertThat(access.requireWritable(recording.getId(), admin)).isSameAs(recording);
+    }
+
+    @Test
+    void rechteFuerDieListe() {
+        when(shareRepo.findGrantsFor(List.of(recording.getId()), other.getId())).thenReturn(List.of(grant(true)));
+        assertThat(access.permissions(recording, other))
+                .isEqualTo(new AccessService.Permissions(true, true));
+        assertThat(access.permissions(recording, owner))
+                .isEqualTo(new AccessService.Permissions(true, false));
+    }
+
+    /** Ueber eine Gruppe geteilt: nicht selbst austragbar (die Freigabe gilt allen Mitgliedern). */
+    @Test
+    void gruppenfreigabeIstNichtSelbstAustragbar() {
+        bbbbot.domain.ShareGrant g = bbbbot.domain.ShareGrant.forGroup(recording.getId(), UUID.randomUUID(), owner.getId());
+        when(shareRepo.findGrantsFor(List.of(recording.getId()), other.getId())).thenReturn(List.of(g));
+        assertThat(access.permissions(recording, other))
+                .isEqualTo(new AccessService.Permissions(false, false));
     }
 }

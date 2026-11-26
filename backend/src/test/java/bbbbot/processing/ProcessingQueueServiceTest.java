@@ -47,7 +47,7 @@ class ProcessingQueueServiceTest {
         when(settings.get(SettingsService.PROCESSING_WINDOW_START)).thenReturn("00:00");
         when(settings.get(SettingsService.PROCESSING_WINDOW_END)).thenReturn("00:00");
         when(jobRepo.findByStatusInOrderByCreatedAtAsc(anyList())).thenReturn(List.of());
-        when(jobRepo.findTop20ByStatusOrderByFinishedAtDesc(any())).thenReturn(List.of());
+        when(jobRepo.findTop20ByStatusAndAcknowledgedAtIsNullOrderByFinishedAtDesc(any())).thenReturn(List.of());
         when(jobRepo.findTop50ByStatusOrderByFinishedAtDesc(any())).thenReturn(List.of());
     }
 
@@ -282,5 +282,41 @@ class ProcessingQueueServiceTest {
         job.setCorrectionMs(correctionMs);
         job.setSummaryMs(summaryMs);
         return job;
+    }
+
+    // ------------------------------------------- Fehlschlag bestaetigen (#35)
+
+    @Test
+    void bestaetigterFehlschlagVerschwindetUndErneutesAnstossenSetztZurueck() {
+        ProcessingJob failed = job(ProcessingJob.Status.FAILED, false);
+        when(jobRepo.findById(failed.getId())).thenReturn(Optional.of(failed));
+        UUID admin = UUID.randomUUID();
+
+        queue.acknowledge(failed.getId(), admin);
+        assertThat(failed.getAcknowledgedAt()).isNotNull();
+        assertThat(failed.getAcknowledgedBy()).isEqualTo(admin);
+        verify(jobRepo).save(failed);
+
+        when(recordingRepo.findById(recordingId)).thenReturn(Optional.of(recording()));
+        queue.retry(failed.getId());
+        assertThat(failed.getAcknowledgedAt()).isNull();
+    }
+
+    @Test
+    void nurGescheiterteLassenSichBestaetigen() {
+        ProcessingJob done = job(ProcessingJob.Status.DONE, false);
+        when(jobRepo.findById(done.getId())).thenReturn(Optional.of(done));
+        assertThatThrownBy(() -> queue.acknowledge(done.getId(), UUID.randomUUID()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void alleBestaetigen() {
+        ProcessingJob a = job(ProcessingJob.Status.FAILED, false);
+        ProcessingJob b = job(ProcessingJob.Status.FAILED, true);
+        when(jobRepo.findByStatusAndAcknowledgedAtIsNull(ProcessingJob.Status.FAILED)).thenReturn(List.of(a, b));
+        assertThat(queue.acknowledgeAll(UUID.randomUUID())).isEqualTo(2);
+        assertThat(a.getAcknowledgedAt()).isNotNull();
+        assertThat(b.getAcknowledgedAt()).isNotNull();
     }
 }

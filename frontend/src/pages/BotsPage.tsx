@@ -25,6 +25,8 @@ import HelpTip from '../components/HelpTip';
 import SttLanguageSelect, { sttLanguageLabel } from '../components/SttLanguageSelect';
 import BotTemplateDialog from '../components/BotTemplateDialog';
 import BotTemplateShareDialog from '../components/BotTemplateShareDialog';
+import TagListInput from '../components/TagListInput';
+import Icon from '../components/Icon';
 import type { BotTemplateSettings } from '../components/BotTemplateDialog';
 import { scheduleSummary } from '../components/BotScheduleFields';
 import PromptPresetSelect, { resolveSummarySelection } from '../components/PromptPresetSelect';
@@ -57,6 +59,7 @@ const summaryOf = (template: BotTemplateView, t: typeof translate): string => {
   if (template.aiAnalysis && template.summaryPreset && template.summaryTemplateName) {
     parts.push(t('botTemplates.presetShort', { name: template.summaryTemplateName }));
   }
+  if (template.tags?.length) parts.push(template.tags.map((tag) => `#${tag}`).join(' '));
   return parts.join(' · ');
 };
 
@@ -95,6 +98,8 @@ export default function BotsPage() {
   const [defaultSttLanguage, setDefaultSttLanguage] = useState('');
   // Auswertungs-Vorlage: '' = „Standard"
   const [preset, setPreset] = useState('');
+  /** Schlagworte für die Aufnahmen dieses Bots (Issue #36). */
+  const [tags, setTags] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -159,6 +164,7 @@ export default function BotsPage() {
           diarize,
           sttLanguage,
           ...resolveSummarySelection(preset, promptTemplates.items),
+          tags,
         }),
       ).unwrap();
       setMeetingUrl('');
@@ -180,6 +186,7 @@ export default function BotsPage() {
     setDiarize(template.aiAnalysis && template.diarize);
     setSttLanguage(template.sttLanguage ?? '');
     setPreset(template.summaryPreset ?? '');
+    setTags(template.tags ?? []);
   };
 
   /** Der kurze Weg aus dem Issue: Vorlage auswählen, Bot startet. */
@@ -277,6 +284,7 @@ export default function BotsPage() {
                     disabled={templateBusyId !== null}
                     onClick={() => void startFromTemplate(template)}
                   >
+                    <Icon name="play" />
                     {templateBusyId === template.id ? t('bots.submitting') : t('bots.submit')}
                   </button>
                   {/* Geteilte Vorlagen nur starten: Ins Formular übernommen käme
@@ -297,6 +305,7 @@ export default function BotsPage() {
                         title={t('botTemplates.share.hint')}
                         onClick={() => setSharingTemplate(template)}
                       >
+                        <Icon name="share" />
                         {t('botTemplates.share.button')}
                       </button>
                       <button
@@ -304,6 +313,7 @@ export default function BotsPage() {
                         className="btn btn-sm"
                         onClick={() => setEditing({ template })}
                       >
+                        <Icon name="edit" />
                         {t('common.edit')}
                       </button>
                       <button
@@ -312,6 +322,7 @@ export default function BotsPage() {
                         disabled={templateBusyId !== null}
                         onClick={() => setConfirmDeleteTemplate(template)}
                       >
+                        <Icon name="trash" />
                         {t('common.delete')}
                       </button>
                     </>
@@ -412,6 +423,13 @@ export default function BotsPage() {
               onChange={setPreset}
             />
           </div>
+          <div className="form-field">
+            <label htmlFor="bot-tags">
+              {t('botTemplates.tagsLabel')}
+              <HelpTip text={t('bots.tagsHelp')} />
+            </label>
+            <TagListInput id="bot-tags" value={tags} disabled={creating} onChange={setTags} />
+          </div>
           <button type="submit" className="btn btn-primary" disabled={creating || !meetingUrl.trim()}>
             {creating ? t('bots.submitting') : t('bots.submit')}
           </button>
@@ -440,6 +458,7 @@ export default function BotsPage() {
                   diarize,
                   sttLanguage,
                   summaryPreset: preset || null,
+                  tags,
                 },
               })
             }

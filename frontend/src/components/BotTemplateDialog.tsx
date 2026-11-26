@@ -7,6 +7,7 @@ import Modal from './Modal';
 import Alert from './Alert';
 import HelpTip from './HelpTip';
 import SttLanguageSelect from './SttLanguageSelect';
+import TagListInput from './TagListInput';
 import PromptPresetSelect, {
   findOwnTemplate,
   resolveSummarySelection,
@@ -89,6 +90,7 @@ export default function BotTemplateDialog({
   const [preset, setPreset] = useState(
     template?.summaryPreset ?? prefill?.summaryPreset ?? '',
   );
+  const [tags, setTags] = useState<string[]>(template?.tags ?? prefill?.tags ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,6 +122,7 @@ export default function BotTemplateDialog({
       schedule,
       summaryPreset: preset || null,
       ...resolveSummarySelection(preset, promptTemplates, template),
+      tags,
     };
     try {
       if (template) {
@@ -269,6 +272,14 @@ export default function BotTemplateDialog({
               {t('botTemplates.presetMissing', { name: template?.summaryTemplateName ?? '' })}
             </span>
           )}
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="bot-template-tags">
+            {t('botTemplates.tagsLabel')}
+            <HelpTip text={t('botTemplates.tagsHelp')} />
+          </label>
+          <TagListInput id="bot-template-tags" value={tags} disabled={busy} onChange={setTags} />
         </div>
 
         <BotScheduleFields value={schedule} disabled={busy} onChange={setSchedule} />
