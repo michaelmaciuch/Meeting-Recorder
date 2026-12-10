@@ -229,6 +229,38 @@ public class SettingsService {
     public static final String NOTIFY_FROM = "notify.from";
     /** Transportsicherung: starttls (Port 587), ssl (SMTPS, Port 465) oder none. */
     public static final String NOTIFY_TLS = "notify.tls";
+    /**
+     * Sammelmeldung an die Admins (#41): Nach dem Ende des Verarbeitungsfensters
+     * eine Mail an alle Admin-Konten (und an den installationsweiten Webhook),
+     * wenn seit der letzten Meldung Auftraege endgueltig gescheitert sind.
+     */
+    public static final String NOTIFY_ADMIN_DIGEST = "notify.adminDigest";
+
+    /**
+     * Webhook-Benachrichtigung (#40) - dieselben Anlaesse wie die Mail. Hauptschalter
+     * fuer das installationsweite Ziel und fuer die Ziele der Nutzer.
+     */
+    public static final String WEBHOOK_ENABLED = "webhook.enabled";
+    /** Installationsweites Ziel (z.B. ein Team-Kanal); bekommt alle Ereignisse. Leer = keins. */
+    public static final String WEBHOOK_URL = "webhook.url";
+    /** Format des installationsweiten Ziels: json, mattermost (auch Slack) oder teams. */
+    public static final String WEBHOOK_FORMAT = "webhook.format";
+    /** HMAC-Secret fuer das installationsweite Ziel (Format json); leer = unsigniert. */
+    public static final String WEBHOOK_SECRET = "webhook.secret";
+    /** Titel, Besitzer und Fehlertext mitschicken; aus = nur Ereignis, Aufnahme-ID und Link. */
+    public static final String WEBHOOK_INCLUDE_DETAILS = "webhook.includeDetails";
+    /** Nutzer duerfen auf ihrer Konto-Seite ein eigenes Ziel eintragen. */
+    public static final String WEBHOOK_USER_TARGETS = "webhook.userTargets";
+    /**
+     * Erlaubte Hosts fuer Ziele der Nutzer (komma-getrennt, Subdomains inklusive,
+     * wie bot.allowedUrlHosts). Leer = nur oeffentliche Adressen - interne,
+     * Loopback- und Link-Local-Adressen sind dann gesperrt (SSRF-Schutz).
+     */
+    public static final String WEBHOOK_ALLOWED_HOSTS = "webhook.allowedHosts";
+    /** Sprache der Meldungen an das installationsweite Ziel (de/en); Nutzerziele folgen dem Konto. */
+    public static final String WEBHOOK_LANGUAGE = "webhook.language";
+    /** Zeitlimit je Webhook-Aufruf in Sekunden (Verbindung und Antwort). */
+    public static final String WEBHOOK_TIMEOUT_SECONDS = "webhook.timeoutSeconds";
 
     /**
      * Systemvorgabe fuer Auswertungen ohne Vorlage: "Freie Struktur" - die KI
@@ -394,6 +426,18 @@ public class SettingsService {
         DEFAULTS.put(NOTIFY_SMTP_PASSWORD, "");
         DEFAULTS.put(NOTIFY_FROM, "");
         DEFAULTS.put(NOTIFY_TLS, "starttls");
+        DEFAULTS.put(NOTIFY_ADMIN_DIGEST, "true");
+
+        // Aus, bis ein Admin Webhooks freigibt.
+        DEFAULTS.put(WEBHOOK_ENABLED, "false");
+        DEFAULTS.put(WEBHOOK_URL, "");
+        DEFAULTS.put(WEBHOOK_FORMAT, "json");
+        DEFAULTS.put(WEBHOOK_SECRET, "");
+        DEFAULTS.put(WEBHOOK_INCLUDE_DETAILS, "false");
+        DEFAULTS.put(WEBHOOK_USER_TARGETS, "true");
+        DEFAULTS.put(WEBHOOK_ALLOWED_HOSTS, "");
+        DEFAULTS.put(WEBHOOK_LANGUAGE, "de");
+        DEFAULTS.put(WEBHOOK_TIMEOUT_SECONDS, "10");
     }
 
     /** Art eines Einstellungswerts - steuert Validierung und Eingabefeld im Admin-Bereich. */
@@ -515,6 +559,16 @@ public class SettingsService {
         SPECS.put(NOTIFY_SMTP_PORT, SettingSpec.integer(1, 65_535));
         SPECS.put(NOTIFY_SMTP_PASSWORD, SettingSpec.of(SettingType.SECRET));
         SPECS.put(NOTIFY_TLS, SettingSpec.choice("starttls", "ssl", "none"));
+        SPECS.put(NOTIFY_ADMIN_DIGEST, SettingSpec.of(SettingType.BOOLEAN));
+
+        SPECS.put(WEBHOOK_ENABLED, SettingSpec.of(SettingType.BOOLEAN));
+        SPECS.put(WEBHOOK_URL, SettingSpec.optionalUrl());
+        SPECS.put(WEBHOOK_FORMAT, SettingSpec.choice("json", "mattermost", "teams"));
+        SPECS.put(WEBHOOK_SECRET, SettingSpec.of(SettingType.SECRET));
+        SPECS.put(WEBHOOK_INCLUDE_DETAILS, SettingSpec.of(SettingType.BOOLEAN));
+        SPECS.put(WEBHOOK_USER_TARGETS, SettingSpec.of(SettingType.BOOLEAN));
+        SPECS.put(WEBHOOK_LANGUAGE, SettingSpec.choice("de", "en"));
+        SPECS.put(WEBHOOK_TIMEOUT_SECONDS, SettingSpec.integer(1, 60));
     }
 
     private final AppSettingRepo repo;

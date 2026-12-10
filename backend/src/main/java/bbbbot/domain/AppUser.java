@@ -85,6 +85,26 @@ public class AppUser {
     @Column(name = "app_origin", insertable = false, updatable = false)
     private String appOrigin;
 
+    /**
+     * Kanal fuer Meldungen zu eigenen Aufnahmen (#42): email, webhook, both oder
+     * none. Nur lesbar, geschrieben ueber {@code AppUserRepo#setNotifyChannel},
+     * das auch {@link #notifyEmail} mitfuehrt.
+     */
+    @Column(name = "notify_channel", insertable = false, updatable = false)
+    private String notifyChannel;
+
+    /** Eigenes Webhook-Ziel (#40); nur lesbar, geschrieben ueber {@code AppUserRepo#setWebhook}. */
+    @Column(name = "webhook_url", insertable = false, updatable = false)
+    private String webhookUrl;
+
+    /** Format des eigenen Webhooks: json, mattermost oder teams. */
+    @Column(name = "webhook_format", insertable = false, updatable = false)
+    private String webhookFormat;
+
+    /** HMAC-Secret des eigenen Webhooks; leer = unsigniert. Wird nie ausgeliefert. */
+    @Column(name = "webhook_secret", insertable = false, updatable = false)
+    private String webhookSecret;
+
     public static AppUser create(String username, String displayName, String email) {
         AppUser u = new AppUser();
         u.id = UUID.randomUUID();
@@ -120,7 +140,40 @@ public class AppUser {
     public String getExternalSubject() { return externalSubject; }
     public void setExternalSubject(String externalSubject) { this.externalSubject = externalSubject; }
     public UUID getDefaultPromptTemplateId() { return defaultPromptTemplateId; }
-    /** Mails erwuenscht? Ein noch nicht gespeichertes Konto (null) gilt als ja - wie der Spalten-Standard. */
-    public boolean isNotifyEmail() { return notifyEmail == null || notifyEmail; }
+    /** Mails erwuenscht? Folgt dem Kanal (#42): email oder both. */
+    public boolean isNotifyEmail() { return getNotifyChannel().email(); }
     public String getAppOrigin() { return appOrigin; }
+
+    /**
+     * Gewaehlter Kanal. Ein noch nicht gespeichertes Konto gilt wie der
+     * Spalten-Standard als "email"; ein altes Opt-out (notify_email=false) als "none".
+     */
+    public NotifyChannel getNotifyChannel() {
+        if (notifyChannel == null) return notifyEmail == null || notifyEmail ? NotifyChannel.EMAIL : NotifyChannel.NONE;
+        return NotifyChannel.parse(notifyChannel);
+    }
+    public String getWebhookUrl() { return webhookUrl; }
+    public String getWebhookFormat() { return webhookFormat == null ? "json" : webhookFormat; }
+    public String getWebhookSecret() { return webhookSecret; }
+
+    /** Worueber der Nutzer von eigenen Aufnahmen hoert (#42). */
+    public enum NotifyChannel {
+        EMAIL, WEBHOOK, BOTH, NONE;
+
+        public boolean email() { return this == EMAIL || this == BOTH; }
+        public boolean webhook() { return this == WEBHOOK || this == BOTH; }
+        /** Wert in der Datenbank und in der API. */
+        public String value() { return name().toLowerCase(java.util.Locale.ROOT); }
+
+        public static NotifyChannel of(boolean email, boolean webhook) {
+            if (email && webhook) return BOTH;
+            if (email) return EMAIL;
+            return webhook ? WEBHOOK : NONE;
+        }
+
+        /** Wert aus Datenbank oder API; unbekannt = IllegalArgumentException. */
+        public static NotifyChannel parse(String value) {
+            return valueOf(value.trim().toUpperCase(java.util.Locale.ROOT));
+        }
+    }
 }

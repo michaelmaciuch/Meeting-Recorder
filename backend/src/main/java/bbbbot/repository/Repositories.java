@@ -43,11 +43,30 @@ public interface Repositories {
         @Query("update AppUser u set u.defaultPromptTemplateId = :templateId where u.id = :userId")
         int setDefaultPromptTemplate(@Param("userId") UUID userId, @Param("templateId") UUID templateId);
 
-        /** E-Mail-Benachrichtigung an- oder abschalten (#4) - gezielt, wie oben. */
+        /**
+         * Benachrichtigungskanal setzen (#42) - gezielt, wie oben. notify_email
+         * wird mitgeschrieben (true bei email/both), damit 1.6.x weiter passt.
+         */
         @Transactional
         @Modifying(clearAutomatically = true)
-        @Query("update AppUser u set u.notifyEmail = :enabled where u.id = :userId")
-        int setNotifyEmail(@Param("userId") UUID userId, @Param("enabled") boolean enabled);
+        @Query("update AppUser u set u.notifyChannel = :channel, u.notifyEmail = :email where u.id = :userId")
+        int setNotifyChannelRaw(@Param("userId") UUID userId, @Param("channel") String channel,
+                                @Param("email") boolean email);
+
+        default int setNotifyChannel(UUID userId, AppUser.NotifyChannel channel) {
+            return setNotifyChannelRaw(userId, channel.value(), channel.email());
+        }
+
+        /** Eigenes Webhook-Ziel setzen (#40); url null = kein Ziel. */
+        @Transactional
+        @Modifying(clearAutomatically = true)
+        @Query("update AppUser u set u.webhookUrl = :url, u.webhookFormat = :format, u.webhookSecret = :secret"
+                + " where u.id = :userId")
+        int setWebhook(@Param("userId") UUID userId, @Param("url") String url, @Param("format") String format,
+                       @Param("secret") String secret);
+
+        /** Alle Admins - Empfaenger der Sammelmeldung (#41). */
+        List<AppUser> findByAdminTrue();
 
         /** Zuletzt genutzte Adresse der Anwendung merken (Link-Basis fuer Mails). */
         @Transactional
@@ -229,6 +248,16 @@ public interface Repositories {
         long countByStatusAndAcknowledgedAtIsNull(ProcessingJob.Status status);
 
         List<ProcessingJob> findByStatusAndAcknowledgedAtIsNull(ProcessingJob.Status status);
+
+        /** Unbestaetigte Fehlschlaege, die noch in keiner Sammelmeldung standen (#41). */
+        List<ProcessingJob> findByStatusAndAcknowledgedAtIsNullAndDigestReportedAtIsNullOrderByFinishedAtAsc(
+                ProcessingJob.Status status);
+
+        /** Auftraege als gemeldet markieren - gezielt, ohne den Auftrag ganz zu schreiben. */
+        @Transactional
+        @Modifying(clearAutomatically = true)
+        @Query("update ProcessingJob j set j.digestReportedAt = :at where j.id in :ids")
+        int markDigestReported(@Param("ids") java.util.Collection<UUID> ids, @Param("at") java.time.Instant at);
 
         /**
          * Die zuletzt fertig gewordenen Auftraege als Stichprobe fuer die

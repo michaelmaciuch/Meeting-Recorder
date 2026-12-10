@@ -119,15 +119,37 @@ export const de = {
     emailLabel: 'E-Mail-Adresse',
     emailMissing: 'keine hinterlegt',
     changePassword: 'Passwort ändern',
-    notifyHeading: 'E-Mail-Benachrichtigung',
-    notifyLabel: 'Mail, wenn die Auswertung meiner Aufnahmen fertig ist oder fehlschlägt',
+    notifyHeading: 'Benachrichtigung',
     notifyHint:
-      'Die Mail kommt, sobald Transkript und Zusammenfassung bereitstehen – und wenn die Auswertung auch nach mehreren Versuchen scheitert. Sie enthält einen Link zur Aufnahme und ist in der hier eingestellten Sprache verfasst.',
+      'Die Meldung kommt, sobald Transkript und Zusammenfassung bereitstehen – und wenn die Auswertung auch nach mehreren Versuchen scheitert. Sie enthält einen Link zur Aufnahme und ist in der hier eingestellten Sprache verfasst.',
     notifyNoEmail:
       'An Ihrem Konto ist keine E-Mail-Adresse hinterlegt, deshalb kann keine Mail verschickt werden. Die Adresse kommt aus der Anmeldung (Active Directory bzw. Single Sign-on) oder wird von der Administration eingetragen.',
-    notifyUnavailable: 'Die E-Mail-Benachrichtigung ist auf diesem Server nicht eingerichtet.',
-    notifySavedOn: 'Benachrichtigung eingeschaltet.',
-    notifySavedOff: 'Benachrichtigung ausgeschaltet.',
+    notifyUnavailable: 'Benachrichtigungen sind auf diesem Server nicht eingerichtet.',
+    channelLabel: 'Benachrichtigen, wenn die Auswertung meiner Aufnahmen fertig ist oder fehlschlägt, per',
+    channelEmail: 'E-Mail',
+    channelWebhook: 'Webhook (z. B. Mattermost, Slack oder Teams)',
+    channelBoth: 'E-Mail und Webhook',
+    channelNone: 'gar nicht',
+    channelSaved: 'Benachrichtigung gespeichert.',
+    webhookHeading: 'Eigener Webhook',
+    webhookIntro:
+      'Meldungen zu Ihren Aufnahmen an einen eigenen Kanal schicken, etwa einen Incoming Webhook in Mattermost oder Slack oder einen Teams-Workflow „Bei Empfang einer Webhook-Anforderung“. Wirksam, wenn oben „Webhook“ oder „E-Mail und Webhook“ gewählt ist.',
+    webhookMissing: 'Es ist noch keine Webhook-Adresse gespeichert – bis dahin geht keine Webhook-Meldung hinaus.',
+    webhookUrlLabel: 'Webhook-Adresse',
+    webhookFormatLabel: 'Format',
+    webhookFormatJson: 'JSON (eigene Skripte, Automatisierung)',
+    webhookFormatMattermost: 'Mattermost / Slack / Rocket.Chat',
+    webhookFormatTeams: 'Microsoft Teams (Workflows)',
+    webhookSecretLabel: 'Secret für die Signatur (optional)',
+    webhookSecretKeep: 'gesetzt – leer lassen, um es zu behalten',
+    webhookSecretHint:
+      'Ist ein Secret gesetzt, trägt jeder Aufruf die Kopfzeilen X-MeetingRecorder-Timestamp und X-MeetingRecorder-Signature (sha256=HMAC über „Zeitstempel.Body“). Es wird nie wieder angezeigt.',
+    webhookSave: 'Speichern',
+    webhookTest: 'Testnachricht senden',
+    webhookRemove: 'Webhook entfernen',
+    webhookSecretRemove: 'Secret entfernen',
+    webhookSaved: 'Webhook gespeichert.',
+    webhookRemoved: 'Webhook entfernt.',
   },
 
   changePassword: {
@@ -1341,6 +1363,14 @@ export const de = {
       'Aufnahme des eigenen Bildschirms direkt im Browser der Nutzer. Setzt eine HTTPS-Verbindung und Chrome oder Edge voraus – Einzelheiten in docs/SCREEN_CAPTURE.md.',
     groupBot: 'Bot-Verhalten',
     groupCleanup: 'Aufräumen',
+    groupWebhook: 'Webhook-Benachrichtigung',
+    groupWebhookNote:
+      'Dieselben Anlässe wie die Mail – Auswertung fertig oder endgültig gescheitert – zusätzlich per Webhook, etwa an Mattermost, Slack oder Microsoft Teams. Das installationsweite Ziel (url) bekommt alle Meldungen und die Sammelmeldung gescheiterter Aufträge; Nutzer können unter „Konto“ ein eigenes Ziel eintragen. Ohne includeDetails gehen nur Ereignis, Aufnahme-ID und Link hinaus. Ein Webhook-Fehler hält die Verarbeitung nie auf, er steht nur im Server-Log. „Verbindung testen“ schickt eine Testnachricht an die gespeicherte url, auch solange enabled noch aus ist.',
+    webhookFormatJson: 'json – eigene Struktur für Skripte und Automatisierung',
+    webhookFormatMattermost: 'mattermost – {"text": …} für Mattermost, Slack, Rocket.Chat',
+    webhookFormatTeams: 'teams – Adaptive Card für einen Teams-Workflow',
+    webhookLanguageDe: 'de – Deutsch',
+    webhookLanguageEn: 'en – Englisch',
     groupNotify: 'E-Mail-Benachrichtigung',
     groupNotifyNote:
       'Der Besitzer einer Aufnahme bekommt eine Mail, wenn ihre Auswertung fertig ist oder nach dem letzten Versuch scheitert. Versand per SMTP – ein interner Mailserver oder Amazon SES (SMTP-Schnittstelle). Jeder Nutzer kann die Mails unter „Konto“ abschalten. „Verbindung testen“ schickt mit den gespeicherten Werten eine Testmail an Ihre eigene Adresse, auch solange enabled noch aus ist.',
@@ -1463,6 +1493,24 @@ export const de = {
         'Absender der Mails, z. B. Meeting Recorder <rec@example.org>. Bei Amazon SES muss die Adresse oder ihre Domain in SES verifiziert sein. Leer = der Benutzername, sofern er eine Mail-Adresse ist.',
       notifyTls:
         'Transportverschlüsselung. starttls verlangt TLS – kann der Server es nicht, wird nicht unverschlüsselt weitergesendet.',
+      notifyAdminDigest:
+        'Sammelmeldung an alle Admins: Kurz nach dem Ende des Verarbeitungsfensters (processing.windowEnd) eine Mail an jedes Admin-Konto mit Adresse und eine Nachricht an das installationsweite Webhook-Ziel – nur, wenn seit der letzten Meldung Aufträge endgültig gescheitert und noch nicht bestätigt sind. Jeder Fehlschlag wird nur einmal gemeldet.',
+      webhookEnabled:
+        'Webhook-Meldungen verschicken – an das installationsweite Ziel und an die Ziele der Nutzer. Aus = keine Webhook-Aufrufe, auch keine Sammelmeldung per Webhook.',
+      webhookUrl:
+        'Installationsweites Ziel, z. B. ein Team- oder Admin-Kanal. Bekommt jede Meldung, unabhängig von der Wahl der Nutzer. Leer = keins. Diese Adresse gilt als vertrauenswürdig und darf auch ein interner Server sein.',
+      webhookFormat:
+        'Format für das installationsweite Ziel. Für Teams einen Workflow mit dem Auslöser „Bei Empfang einer Webhook-Anforderung“ anlegen und dessen Adresse eintragen; die alten Office-365-Connectoren werden abgeschaltet.',
+      webhookSecret:
+        'Optionales Secret: Dann trägt jeder Aufruf X-MeetingRecorder-Timestamp und X-MeetingRecorder-Signature: sha256=<hex>, ein HMAC-SHA256 über „<Zeitstempel>.<Body>“. So kann der Empfänger die Herkunft prüfen.',
+      webhookIncludeDetails:
+        'Titel, Besitzer und Fehlertext mitschicken. Aus (Standard) = nur Ereignis, Aufnahme-ID und Link – Webhook-Ziele sind oft Cloud-Dienste. Gilt für alle Ziele.',
+      webhookUserTargets: 'Nutzer dürfen unter „Konto“ ein eigenes Webhook-Ziel eintragen und „Webhook“ als Kanal wählen.',
+      webhookAllowedHosts:
+        'Erlaubte Hosts für die Ziele der Nutzer, komma-getrennt; Subdomains gehören dazu (example.org erlaubt auch chat.example.org). Leer = alle öffentlichen Hosts, interne, Loopback- und Link-Local-Adressen sind dann gesperrt. Interne Chat-Server (z. B. Mattermost im Intranet) hier eintragen.',
+      webhookLanguage: 'Sprache der Meldungen an das installationsweite Ziel. Die Ziele der Nutzer folgen der Sprache ihres Kontos.',
+      webhookTimeoutSeconds:
+        'Zeitlimit je Aufruf für Verbindung und Antwort. Weiterleitungen werden nicht verfolgt; ein Fehler steht nur im Log.',
       cleanupOlderThanDays:
         'Nach so vielen Tagen wandern Aufnahmen in den Papierkorb. Als „Dauerhaft behalten“ markierte Aufnahmen sind ausgenommen; eine wiederhergestellte bekommt die volle Frist von vorn.',
       cleanupTrashDays:

@@ -793,7 +793,8 @@ Der Besitzer einer Aufnahme bekommt eine Mail, wenn ihre Auswertung **fertig**
 ist (auch „nur Transkript“ und „zu wenig Inhalt für eine Zusammenfassung“) und
 wenn sie **endgültig scheitert** – also erst nach dem letzten der drei
 Versuche, nicht bei jedem Zwischenfehler. Es gibt bewusst keine Glocke und
-keine Benachrichtigungsliste in der App; die Mail ist der einzige Kanal.
+keine Benachrichtigungsliste in der App; neben der Mail gibt es nur
+[Webhooks](#webhook-benachrichtigung).
 
 Einrichtung unter Admin → Einstellungen → **E-Mail-Benachrichtigung**
 (Präfix `notify.*`):
@@ -811,9 +812,14 @@ die eigene Adresse, auch solange `notify.enabled` noch aus ist.
 
 - **Empfänger:** die E-Mail-Adresse am Konto (`app_user.email`, aus AD, SSO oder
   von Hand). Konten ohne Adresse bekommen keine Mail.
-- **Abschalten:** jeder Nutzer für sich unter **Konto** (Knopf oben rechts),
-  gespeichert am Konto (`app_user.notify_email`, Standard an);
-  API `PUT /api/users/me/notifications` mit `{"notifyEmail": false}`.
+- **Kanal wählen:** jeder Nutzer für sich unter **Konto** (Knopf oben rechts):
+  E-Mail, Webhook, beides oder gar nicht – gespeichert am Konto
+  (`app_user.notify_channel`, Standard `email`); API
+  `PUT /api/users/me/notifications` mit `{"channel": "none"}`. Das frühere
+  `{"notifyEmail": false}` wird weiter verstanden und schaltet nur den
+  Mail-Anteil um. Die Migration V37 übernimmt ein bestehendes Opt-out
+  (`notify_email = false` → `none`); `notify_email` wird weiter mitgeschrieben,
+  damit ein Rückschritt auf 1.6.x startet.
 - **Sprache:** Deutsch oder Englisch, je nach am Konto gespeicherter Sprache.
 - **Link zur Aufnahme:** `PUBLIC_URL`, sonst `bot.publicUrl`, sonst die
   Adresse, unter der der Besitzer die Anwendung zuletzt im Browser aufgerufen
@@ -834,6 +840,105 @@ nur ausgehend Port 587/465.
 Neue Maven-Abhängigkeit: `org.springframework.boot:spring-boot-starter-mail`
 (zieht `org.eclipse.angus:jakarta.mail` und `jakarta.activation` nach) – im
 internen Mirror bereitstellen.
+
+### Sammelmeldung an die Admins
+
+Kurz nach dem Ende des Verarbeitungsfensters (`processing.windowEnd`, Standard
+06:00) bekommen **alle Admin-Konten mit Adresse** eine Mail – und das
+installationsweite Webhook-Ziel eine Nachricht –, wenn seit der letzten Meldung
+Aufträge **endgültig gescheitert und noch nicht bestätigt** sind. Gibt es
+keine, geht nichts hinaus.
+
+- **Jeder Fehlschlag nur einmal:** Gemeldete Aufträge bekommen
+  `processing_job.digest_reported_at`; das überdauert Neustarts. Fehlschläge
+  nach dem Fensterende (z. B. „Sofort auswerten“ am Tag) kommen in die Meldung
+  am nächsten Morgen.
+- **Verpasst?** War der Server zum Fensterende aus, holt der erste Lauf danach
+  die Meldung nach.
+- **Inhalt:** In der Mail Titel, Besitzer, Zeitpunkt und gekürzter Grund (bis
+  zu 20 Einträge, der Rest wird gezählt) sowie ein Link auf
+  Admin → Verarbeitung (`/admin?tab=processing`), wo sich die Fehlschläge
+  bestätigen lassen. Der Webhook bekommt Titel und Grund nur mit
+  `webhook.includeDetails`.
+- **Abschalten:** `notify.adminDigest` (Standard an). Ohne eingerichteten Kanal
+  (Mail aus und kein Webhook-Ziel) bleiben die Fehlschläge für eine spätere
+  Meldung offen.
+
+## Webhook-Benachrichtigung
+
+Dieselben Anlässe wie die Mail – Auswertung fertig oder endgültig gescheitert –
+gehen zusätzlich per **Webhook** hinaus, etwa an Mattermost, Slack, Rocket.Chat
+oder Microsoft Teams. Einrichtung unter Admin → Einstellungen →
+**Webhook-Benachrichtigung** (Präfix `webhook.*`):
+
+| Einstellung | Bedeutung |
+|---|---|
+| `webhook.enabled` | an/aus für alle Webhooks (Standard: aus) |
+| `webhook.url` | installationsweites Ziel (z. B. Team-Kanal); bekommt **jede** Meldung und die Sammelmeldung. Leer = keins |
+| `webhook.format` | `json`, `mattermost` (auch Slack/Rocket.Chat) oder `teams` |
+| `webhook.secret` | optionales HMAC-Secret für das installationsweite Ziel |
+| `webhook.includeDetails` | Titel, Besitzer und Fehlertext mitschicken (Standard: aus) |
+| `webhook.userTargets` | Nutzer dürfen unter **Konto** ein eigenes Ziel eintragen (Standard: an) |
+| `webhook.allowedHosts` | erlaubte Hosts für Ziele der Nutzer (s. u.) |
+| `webhook.language` | Sprache für das installationsweite Ziel (`de`/`en`); Nutzerziele folgen dem Konto |
+| `webhook.timeoutSeconds` | Zeitlimit je Aufruf (Standard 10 s) |
+
+„Verbindung testen“ schickt eine Testnachricht an die **gespeicherte**
+`webhook.url`, auch solange `webhook.enabled` noch aus ist. Nutzer haben auf
+der Konto-Seite einen eigenen Testknopf.
+
+**Formate:**
+
+- `json` – eigene Struktur für Skripte, n8n o. Ä.:
+  ```json
+  { "event": "recording.failed", "text": "Auswertung … fehlgeschlagen\nZur Aufnahme: https://…",
+    "occurredAt": "2026-12-10T05:12:44Z", "recordingId": "5d34…", "outcome": "failed",
+    "link": "https://rec.example.org/recordings/5d34…" }
+  ```
+  Ereignisse: `recording.done`, `recording.transcribed`, `recording.no_content`,
+  `recording.failed`, `admin.failures` (Sammelmeldung mit `count` und
+  `failures[]`) und `test`. Mit `webhook.includeDetails` zusätzlich `title`,
+  `owner` (nur installationsweites Ziel) und `error`.
+- `mattermost` – `{"text": "…"}` mit Markdown für einen **Incoming Webhook**
+  in Mattermost, Slack oder Rocket.Chat. Titel und Fehlertexte werden
+  maskiert, damit sie keine Links oder Formatierung einschleusen.
+- `teams` – Nachricht mit **Adaptive Card** für einen Teams-Workflow mit dem
+  Auslöser „Bei Empfang einer Webhook-Anforderung“ (die alten
+  Office-365-Connectoren schaltet Microsoft ab).
+
+**Signatur:** Ist ein Secret gesetzt (am installationsweiten Ziel oder am
+eigenen Ziel des Nutzers), trägt jeder Aufruf
+`X-MeetingRecorder-Timestamp` (Unix-Sekunden) und
+`X-MeetingRecorder-Signature: sha256=<hex>` – HMAC-SHA256 über
+`<Zeitstempel>.<Body>`. `X-MeetingRecorder-Event` nennt immer das Ereignis.
+Prüfen etwa so:
+
+```bash
+printf '%s.%s' "$TIMESTAMP" "$BODY" | openssl dgst -sha256 -hmac "$SECRET"
+```
+
+**Datenschutz:** Ohne `webhook.includeDetails` gehen nur Ereignis, Aufnahme-ID
+und Link hinaus – Webhook-Ziele sind oft Cloud-Dienste. Der Link entsteht wie
+bei der Mail (`PUBLIC_URL` → `bot.publicUrl` → zuletzt genutzte Adresse); ohne
+Link steht die Aufnahme-ID im Text.
+
+**SSRF-Schutz für Ziele der Nutzer:** Ist `webhook.allowedHosts` gesetzt
+(komma-getrennt, Subdomains inklusive, wie `bot.allowedUrlHosts`), sind nur
+diese Hosts erlaubt – dann auch interne, etwa ein Mattermost im Intranet. Ohne
+Liste sind nur **öffentliche** Adressen erlaubt: Der Host wird aufgelöst, und
+Loopback, private Netze, Link-Local (Cloud-Metadaten 169.254.169.254), CGNAT,
+ULA und Multicast werden abgelehnt. Geprüft wird beim Speichern und vor jedem
+Aufruf; Weiterleitungen werden nie verfolgt, Zugangsdaten in der URL sind
+verboten. Das installationsweite Ziel trägt der Admin ein; es gilt als
+vertrauenswürdig und wird nicht eingeschränkt.
+
+**Robust:** Die Aufrufe laufen in einem eigenen Thread mit Zeitlimit. Ein
+Fehler (Ziel nicht erreichbar, HTTP-Status außerhalb 2xx) steht als Warnung im
+Server-Log – mit Host, aber ohne Pfad, weil der oft das Zugangstoken enthält –
+und hat **nie** Einfluss auf die Verarbeitung oder die Mail.
+
+Keine neue Abhängigkeit: Der Versand nutzt den `java.net.http.HttpClient` des
+JDK, das JSON Jackson aus Spring Boot.
 
 ## Fassungen der Zusammenfassung
 

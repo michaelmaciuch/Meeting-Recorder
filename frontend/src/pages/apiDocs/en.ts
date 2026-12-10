@@ -838,7 +838,29 @@ curl -s -H "X-API-Key: $KEY" -F file=@meeting.mp4 \\
           method: 'PUT',
           path: '/api/users/me/notifications',
           summary:
-            'Turn email notifications for your account on or off: {"notifyEmail":false}. The email arrives when the analysis of one of your recordings is ready or finally fails – provided the administrator has set it up.',
+            'Choose the notification channel for your account: {"channel":"email"}, "webhook", "both" or "none". The message arrives when the analysis of one of your recordings is ready or finally fails – provided the administrator has set up email or webhooks. The older {"notifyEmail":false} is still understood and only switches the email part.',
+        },
+        {
+          method: 'GET',
+          path: '/api/users/me/webhook',
+          summary:
+            'Your own webhook target: address, format (json, mattermost, teams) and whether a secret is set – the secret itself is never returned.',
+          response: `{ "url": "https://chat.example.org/hooks/abc", "format": "mattermost", "secretSet": false }`,
+        },
+        {
+          method: 'PUT',
+          path: '/api/users/me/webhook',
+          summary:
+            'Set your own webhook target: {"url":"https://…","format":"json","secret":"…"}. Omit secret = unchanged, "" = remove; an empty url removes the target. Allowed are the hosts in webhook.allowedHosts, without a list only public addresses. With a secret, calls carry X-MeetingRecorder-Timestamp and X-MeetingRecorder-Signature: sha256=HMAC-SHA256 over "<timestamp>.<body>". Example body in the json format:',
+          response: `{ "event": "recording.done", "text": "...",
+  "occurredAt": "2026-12-10T05:12:44Z",
+  "recordingId": "5d34...", "outcome": "done",
+  "link": "https://rec.example.org/recordings/5d34..." }`,
+        },
+        {
+          method: 'POST',
+          path: '/api/users/me/webhook/test',
+          summary: 'Test message to your saved target; response {"success":true,"message":"…","durationMs":…}.',
         },
         {
           method: 'GET',
@@ -846,6 +868,12 @@ curl -s -H "X-API-Key: $KEY" -F file=@meeting.mp4 \\
           summary:
             'All settings (Whisper, LLM, time window, bots) – admin only. Change them with PUT in the same format.',
           example: `curl -s -H "X-API-Key: $KEY" "$RECORDER/api/admin/settings"`,
+        },
+        {
+          method: 'POST',
+          path: '/api/admin/settings/test-webhook',
+          summary:
+            'Test message to the installation-wide webhook target (webhook.url) with the saved settings – admin only, even while webhook.enabled is off. Counterpart of /api/admin/settings/test-mail.',
         },
         {
           method: 'GET',

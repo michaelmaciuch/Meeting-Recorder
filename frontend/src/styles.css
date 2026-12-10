@@ -3381,3 +3381,25 @@ tbody tr:hover {
 .page.narrow > .card + .card {
   margin-top: 1rem;
 }
+
+/* Kanalwahl und eigenes Webhook-Ziel (#40/#42) */
+.account-channels {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.account-channels legend {
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

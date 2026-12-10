@@ -5,6 +5,16 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## Unreleased
+
+### Added
+- **Webhook notifications:** when an analysis is ready or finally fails, a message goes to Mattermost, Slack, Microsoft Teams or your own script (JSON) in addition to the email. Admins set up an installation-wide target, and users can add their own under "Account". Unless explicitly allowed, only event, recording ID and link are sent; with a secret, calls are signed with HMAC. User targets are protected against internal addresses. (#40)
+- **Summary for admins:** if analyses failed for good overnight and are not yet acknowledged, all admins receive an email (and the admin webhook a message) in the morning after the processing window, with a link to the processing overview. Each failure is reported only once. (#41)
+- **Choose your notification channel:** under "Account", every user chooses whether to be notified by email, webhook, both or not at all. Anyone who had turned the emails off stays opted out. (#42)
+
+### Improved
+- The admin area can be opened directly on a tab, e.g. `/admin?tab=processing`.
+
 ## 1.6.0 – 2026-12-10
 
 ### Added

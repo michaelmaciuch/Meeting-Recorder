@@ -13,8 +13,23 @@ export interface UserView {
   mustChangePassword: boolean;
   /** Am Konto gespeicherte Oberflächensprache; null = noch nicht gewählt */
   language: string | null;
-  /** E-Mail bei fertiger oder gescheiterter Auswertung eigener Aufnahmen (#4) */
+  /** E-Mail bei fertiger oder gescheiterter Auswertung eigener Aufnahmen (#4); folgt notifyChannel */
   notifyEmail: boolean;
+  /** Kanal für Meldungen zu eigenen Aufnahmen (#42) */
+  notifyChannel: NotifyChannel;
+}
+
+/** Worüber ein Nutzer von eigenen Aufnahmen hört (#42). */
+export type NotifyChannel = 'email' | 'webhook' | 'both' | 'none';
+
+/** Format eines Webhook-Ziels (#40). */
+export type WebhookFormat = 'json' | 'mattermost' | 'teams';
+
+/** Eigenes Webhook-Ziel (GET /api/users/me/webhook); das Secret wird nie ausgeliefert. */
+export interface WebhookView {
+  url: string | null;
+  format: WebhookFormat;
+  secretSet: boolean;
 }
 
 /** Laufende Aufnahme eines Nutzers in der Admin-Übersicht. */

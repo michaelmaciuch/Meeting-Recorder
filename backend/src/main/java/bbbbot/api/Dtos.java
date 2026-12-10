@@ -23,11 +23,12 @@ public final class Dtos {
 
     public record UserView(UUID id, String username, String displayName, String email, boolean admin,
                            boolean local, boolean mustChangePassword, String language,
-                           String authProvider, boolean notifyEmail) {
+                           String authProvider, boolean notifyEmail, String notifyChannel) {
         public static UserView of(AppUser u) {
             boolean local = u.getPasswordHash() != null && !u.getPasswordHash().isBlank();
             return new UserView(u.getId(), u.getUsername(), u.getDisplayName(), u.getEmail(), u.isAdmin(),
-                    local, u.isMustChangePassword(), u.getLanguage(), u.getAuthProvider(), u.isNotifyEmail());
+                    local, u.isMustChangePassword(), u.getLanguage(), u.getAuthProvider(), u.isNotifyEmail(),
+                    u.getNotifyChannel().value());
         }
     }
 
@@ -73,8 +74,21 @@ public final class Dtos {
     /** Oberflaechensprache des angemeldeten Nutzers setzen. */
     public record LanguageRequest(String language) {}
 
-    /** E-Mail-Benachrichtigung des eigenen Kontos an/aus (#4). */
-    public record NotificationsRequest(Boolean notifyEmail) {}
+    /**
+     * Benachrichtigung des eigenen Kontos: {@code channel} = email, webhook, both
+     * oder none (#42). {@code notifyEmail} (#4) bleibt verstanden und schaltet nur
+     * den Mail-Anteil um, ein gewaehlter Webhook bleibt erhalten.
+     */
+    public record NotificationsRequest(Boolean notifyEmail, String channel) {}
+
+    /**
+     * Eigenes Webhook-Ziel (#40). {@code secret}: null = unveraendert lassen,
+     * leer = entfernen. Eine leere {@code url} entfernt das Ziel samt Secret.
+     */
+    public record WebhookRequest(String url, String format, String secret) {}
+
+    /** Eigenes Webhook-Ziel; das Secret selbst wird nie ausgeliefert. */
+    public record WebhookView(String url, String format, boolean secretSet) {}
 
     public record LoginRequest(String username, String password) {}
 

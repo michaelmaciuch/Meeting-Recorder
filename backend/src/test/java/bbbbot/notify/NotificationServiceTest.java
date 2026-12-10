@@ -39,6 +39,7 @@ class NotificationServiceTest {
     private RecordingRepo recordingRepo;
     private AppProperties props;
     private JavaMailSender mailSender;
+    private WebhookService webhooks;
     private NotificationService service;
 
     private AppUser owner;
@@ -59,8 +60,9 @@ class NotificationServiceTest {
         recordingRepo = mock(RecordingRepo.class);
         props = new AppProperties();
         mailSender = mock(JavaMailSender.class);
+        webhooks = mock(WebhookService.class);
         // Versand im Test-Thread, damit die Pruefungen nicht auf den Mail-Thread warten muessen
-        service = new NotificationService(settings, userRepo, recordingRepo, props, Runnable::run, s -> mailSender);
+        service = new NotificationService(settings, userRepo, recordingRepo, props, webhooks, Runnable::run, s -> mailSender);
 
         owner = AppUser.create("m.mustermann", "Max Mustermann", "max@example.org");
         recording = Recording.start(null, owner.getId(), null, "/tmp/x", false, true, false);
@@ -160,6 +162,34 @@ class NotificationServiceTest {
     }
 
     @Test
+    void webhooksLaufenAuchOhneMail() {
+        values.put(SettingsService.NOTIFY_ENABLED, "false");
+        service.recordingFinished(recording.getId(), NotificationService.Outcome.FAILED, "Whisper weg");
+        verify(webhooks).recordingFinished(recording.getId(), NotificationService.Outcome.FAILED, "Whisper weg");
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void webhookfehlerVerhindertDieMailNicht() {
+        doThrow(new IllegalStateException("kaputt")).when(webhooks).recordingFinished(any(), any(), any());
+        assertThatCode(() -> service.recordingFinished(recording.getId(), NotificationService.Outcome.DONE, null))
+                .doesNotThrowAnyException();
+        verify(mailSender).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void kanalNurWebhookSchicktKeineMail() {
+        ReflectionTestUtils.setField(owner, "notifyChannel", "webhook");
+        assertThat(service.prepare(recording.getId(), NotificationService.Outcome.DONE, null)).isNull();
+    }
+
+    @Test
+    void kanalBeidesSchicktMail() {
+        ReflectionTestUtils.setField(owner, "notifyChannel", "both");
+        assertThat(service.prepare(recording.getId(), NotificationService.Outcome.DONE, null)).isNotNull();
+    }
+
+    @Test
     void mailfehlerWirdNieWeitergereicht() {
         doThrow(new MailSendException("Mail server connection failed")).when(mailSender).send(any(SimpleMailMessage.class));
         assertThatCode(() -> service.recordingFinished(recording.getId(), NotificationService.Outcome.DONE, null))
@@ -175,7 +205,7 @@ class NotificationServiceTest {
 
     @Test
     void ueberlasteterVersandThreadWirdNichtWeitergereicht() {
-        NotificationService rejecting = new NotificationService(settings, userRepo, recordingRepo, props,
+        NotificationService rejecting = new NotificationService(settings, userRepo, recordingRepo, props, webhooks,
                 r -> { throw new java.util.concurrent.RejectedExecutionException("voll"); }, s -> mailSender);
         assertThatCode(() -> rejecting.recordingFinished(recording.getId(), NotificationService.Outcome.DONE, null))
                 .doesNotThrowAnyException();

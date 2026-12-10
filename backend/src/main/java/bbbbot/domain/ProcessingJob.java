@@ -88,6 +88,13 @@ public class ProcessingJob {
 
     private UUID acknowledgedBy;
 
+    /**
+     * Stand in einer Sammelmeldung an die Admins (#41). Nur lesbar, geschrieben
+     * ueber {@code ProcessingJobRepo#markDigestReported}.
+     */
+    @jakarta.persistence.Column(name = "digest_reported_at", insertable = false, updatable = false)
+    private Instant digestReportedAt;
+
     public static ProcessingJob create(UUID recordingId, boolean immediate) {
         ProcessingJob j = new ProcessingJob();
         j.id = UUID.randomUUID();
@@ -129,6 +136,7 @@ public class ProcessingJob {
     public void setSummaryMs(Long summaryMs) { this.summaryMs = summaryMs; }
     public Instant getAcknowledgedAt() { return acknowledgedAt; }
     public UUID getAcknowledgedBy() { return acknowledgedBy; }
+    public Instant getDigestReportedAt() { return digestReportedAt; }
     public void acknowledge(UUID adminId, Instant at) {
         this.acknowledgedAt = at;
         this.acknowledgedBy = adminId;

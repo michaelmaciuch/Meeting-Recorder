@@ -2,7 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { api, ApiError, errorMessage, getToken, setToken } from '../api/client';
 import { setLanguage, translate } from '../i18n';
 import type { Language } from '../i18n';
-import type { LoginResponse, UserView } from '../types';
+import type { LoginResponse, NotifyChannel, UserView } from '../types';
 
 export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -60,12 +60,12 @@ export const saveLanguage = createAsyncThunk<UserView | null, Language, { reject
   },
 );
 
-/** E-Mail-Benachrichtigung des eigenen Kontos an- oder abschalten (#4). */
-export const saveNotifications = createAsyncThunk<UserView, boolean, { rejectValue: string }>(
+/** Benachrichtigungskanal des eigenen Kontos wählen (#42). */
+export const saveNotifications = createAsyncThunk<UserView, NotifyChannel, { rejectValue: string }>(
   'auth/saveNotifications',
-  async (notifyEmail, { rejectWithValue }) => {
+  async (channel, { rejectWithValue }) => {
     try {
-      return await api<UserView>('/api/users/me/notifications', { method: 'PUT', body: { notifyEmail } });
+      return await api<UserView>('/api/users/me/notifications', { method: 'PUT', body: { channel } });
     } catch (e) {
       return rejectWithValue(errorMessage(e));
     }

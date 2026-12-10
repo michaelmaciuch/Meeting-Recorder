@@ -510,7 +510,7 @@ public class ProcessingService {
     }
 
     /**
-     * Mail an den Besitzer (#4). Der Versand laeuft im Hintergrund und faengt
+     * Mail an den Besitzer (#4) und Webhooks (#40). Der Versand laeuft im Hintergrund und faengt
      * seine Fehler selbst ab; der Rahmen hier sichert zusaetzlich ab, dass auch
      * ein unerwarteter Fehler den bereits abgeschlossenen Auftrag nicht mehr
      * erreicht - sonst liefe er in den catch-Zweig von runJob und wuerde als

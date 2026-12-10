@@ -70,11 +70,12 @@ public class NotificationService {
     private final AppProperties props;
     private final Executor executor;
     private final Function<SettingsService, JavaMailSender> senderFactory;
+    private final WebhookService webhooks;
 
     @Autowired
     public NotificationService(SettingsService settings, AppUserRepo userRepo, RecordingRepo recordingRepo,
-                               AppProperties props) {
-        this(settings, userRepo, recordingRepo, props,
+                               AppProperties props, WebhookService webhooks) {
+        this(settings, userRepo, recordingRepo, props, webhooks,
                 Executors.newSingleThreadExecutor(r -> {
                     Thread t = new Thread(r, "mail");
                     t.setDaemon(true);
@@ -85,8 +86,9 @@ public class NotificationService {
 
     /** Fuer Tests: Versand im aufrufenden Thread und ohne echten Mailserver. */
     NotificationService(SettingsService settings, AppUserRepo userRepo, RecordingRepo recordingRepo,
-                        AppProperties props, Executor executor,
+                        AppProperties props, WebhookService webhooks, Executor executor,
                         Function<SettingsService, JavaMailSender> senderFactory) {
+        this.webhooks = webhooks;
         this.settings = settings;
         this.userRepo = userRepo;
         this.recordingRepo = recordingRepo;
@@ -96,18 +98,36 @@ public class NotificationService {
     }
 
     /**
-     * Den Besitzer der Aufnahme benachrichtigen. Kehrt sofort zurueck und wirft
-     * nie - auch nicht, wenn die Warteschlange des Versand-Threads streikt.
+     * Ueber das Ende einer Auswertung benachrichtigen: Mail an den Besitzer
+     * (#4) und Webhooks (#40) - jeweils nach Einstellungen und gewaehltem Kanal
+     * (#42). Kehrt sofort zurueck und wirft nie - auch nicht, wenn die
+     * Warteschlange eines Versand-Threads streikt.
      *
      * @param error Grund des Scheiterns bei {@link Outcome#FAILED}, sonst null
      */
     public void recordingFinished(UUID recordingId, Outcome outcome, String error) {
         try {
-            if (!settings.getBool(SettingsService.NOTIFY_ENABLED)) return;
-            executor.execute(() -> sendQuietly(recordingId, outcome, error));
+            if (settings.getBool(SettingsService.NOTIFY_ENABLED)) {
+                executor.execute(() -> sendQuietly(recordingId, outcome, error));
+            }
         } catch (RuntimeException e) {
             log.warn("Benachrichtigung fuer Aufnahme {} nicht moeglich: {}", recordingId, e.getMessage());
         }
+        try {
+            if (webhooks != null) webhooks.recordingFinished(recordingId, outcome, error);
+        } catch (RuntimeException e) {
+            log.warn("Webhook fuer Aufnahme {} nicht moeglich: {}", recordingId, e.getMessage());
+        }
+    }
+
+    /** Mail-Versand eingeschaltet (notify.enabled)? */
+    boolean mailEnabled() {
+        return settings.getBool(SettingsService.NOTIFY_ENABLED);
+    }
+
+    /** Fertige Mail synchron verschicken (Sammelmeldung #41); wirft bei Fehlern. */
+    void deliver(Mail mail) {
+        send(mail);
     }
 
     private void sendQuietly(UUID recordingId, Outcome outcome, String error) {
@@ -135,7 +155,7 @@ public class NotificationService {
         AppUser owner = userRepo.findById(recording.getOwnerId()).orElse(null);
         if (owner == null) return null;
         if (!owner.isNotifyEmail()) {
-            log.debug("Benachrichtigung fuer Aufnahme {} entfaellt: {} hat Mails abgeschaltet",
+            log.debug("Benachrichtigung fuer Aufnahme {} entfaellt: {} hat Mails nicht als Kanal gewaehlt",
                     recordingId, owner.getUsername());
             return null;
         }
@@ -320,16 +340,7 @@ public class NotificationService {
      * ihre Freigabe-Links baut. Null, wenn nichts davon bekannt ist.
      */
     String linkBase(AppUser owner) {
-        String configured = props.getAuth().getPublicUrl();
-        if (configured != null && !configured.isBlank()) return trimSlash(configured);
-        String botUrl = settings.get(SettingsService.BOT_PUBLIC_URL);
-        if (botUrl != null && !botUrl.isBlank()) return trimSlash(botUrl);
-        String origin = owner.getAppOrigin();
-        return origin == null || origin.isBlank() ? null : trimSlash(origin);
-    }
-
-    private static String trimSlash(String url) {
-        return url.trim().replaceAll("/+$", "");
+        return LinkBase.of(props, settings, owner);
     }
 
     private static boolean isEnglish(String language) {

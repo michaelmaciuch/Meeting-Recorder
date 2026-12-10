@@ -474,6 +474,51 @@ class MigrationSchemaIT {
         assertThat(userRepo.findById(owner).orElseThrow().getDefaultPromptTemplateId()).isNull();
     }
 
+    @Test
+    void kanalWebhookUndSammelmeldungWerdenGezieltGeschrieben() {
+        UUID owner = ownerId();
+        AppUser fresh = userRepo.findById(owner).orElseThrow();
+        assertThat(fresh.getNotifyChannel()).isEqualTo(AppUser.NotifyChannel.EMAIL);
+
+        userRepo.setNotifyChannel(owner, AppUser.NotifyChannel.WEBHOOK);
+        userRepo.setWebhook(owner, "https://chat.example.org/hooks/x", "mattermost", "geheim");
+        AppUser user = userRepo.findById(owner).orElseThrow();
+        assertThat(user.getNotifyChannel()).isEqualTo(AppUser.NotifyChannel.WEBHOOK);
+        assertThat(user.isNotifyEmail()).isFalse();
+        assertThat(user.getWebhookFormat()).isEqualTo("mattermost");
+        assertThat(user.getWebhookSecret()).isEqualTo("geheim");
+        // notify_email wird fuer 1.6.x mitgefuehrt
+        assertThat(em.createNativeQuery("select notify_email from app_user where id = :id")
+                .setParameter("id", owner).getSingleResult()).isEqualTo(false);
+
+        // Das gedrosselte Speichern des Kontos darf nichts davon ueberschreiben.
+        user.setLastSeenAt(java.time.Instant.now());
+        userRepo.saveAndFlush(user);
+        em.clear();
+        AppUser again = userRepo.findById(owner).orElseThrow();
+        assertThat(again.getNotifyChannel()).isEqualTo(AppUser.NotifyChannel.WEBHOOK);
+        assertThat(again.getWebhookUrl()).isEqualTo("https://chat.example.org/hooks/x");
+
+        Recording recording = Recording.start(null, owner, null, "/tmp/x", false, true, false);
+        recordingRepo.saveAndFlush(recording);
+        ProcessingJob job = ProcessingJob.create(recording.getId(), false);
+        job.setStatus(ProcessingJob.Status.FAILED);
+        job.setFinishedAt(java.time.Instant.now());
+        jobRepo.saveAndFlush(job);
+        assertThat(jobRepo.findByStatusAndAcknowledgedAtIsNullAndDigestReportedAtIsNullOrderByFinishedAtAsc(
+                ProcessingJob.Status.FAILED)).extracting(ProcessingJob::getId).contains(job.getId());
+
+        jobRepo.markDigestReported(java.util.List.of(job.getId()), java.time.Instant.now());
+        assertThat(jobRepo.findByStatusAndAcknowledgedAtIsNullAndDigestReportedAtIsNullOrderByFinishedAtAsc(
+                ProcessingJob.Status.FAILED)).extracting(ProcessingJob::getId).doesNotContain(job.getId());
+        assertThat(jobRepo.findById(job.getId()).orElseThrow().getDigestReportedAt()).isNotNull();
+
+        // Ungueltige Werte lehnt die Datenbank ab - zuletzt, weil PostgreSQL die
+        // Transaktion danach abbricht.
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> userRepo.setNotifyChannelRaw(owner, "sms", false))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
     /** Aufnahmen verweisen per Fremdschluessel auf app_user - Nutzer also zuerst anlegen. */
     private UUID ownerId() {
         AppUser user = AppUser.create("tester-" + UUID.randomUUID(), "Tester", null);

@@ -6,6 +6,16 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+### Neu
+- **Webhook-Benachrichtigung:** Ist eine Auswertung fertig oder scheitert sie endgültig, geht zusätzlich zur Mail eine Nachricht an Mattermost, Slack, Microsoft Teams oder ein eigenes Skript (JSON). Admins richten ein installationsweites Ziel ein, Nutzer auf Wunsch ein eigenes unter „Konto“. Ohne ausdrückliche Freigabe gehen nur Ereignis, Aufnahme-ID und Link hinaus; mit Secret sind die Aufrufe per HMAC signiert. Ziele der Nutzer sind gegen interne Adressen abgesichert. (#40)
+- **Sammelmeldung an die Admins:** Sind über Nacht Auswertungen endgültig gescheitert und noch nicht bestätigt, bekommen alle Admins morgens nach dem Verarbeitungsfenster eine Mail (und der Admin-Webhook eine Nachricht) mit Link auf die Verarbeitungsübersicht. Jeder Fehlschlag wird nur einmal gemeldet. (#41)
+- **Benachrichtigungskanal wählen:** Unter „Konto“ wählt jeder Nutzer, ob er per E-Mail, Webhook, beidem oder gar nicht benachrichtigt wird. Wer die Mails bisher abgeschaltet hatte, bleibt abgemeldet. (#42)
+
+### Verbessert
+- Der Admin-Bereich lässt sich direkt mit einem Reiter öffnen, z. B. `/admin?tab=processing`.
+
 ## 1.6.0 – 10.12.2026
 
 ### Neu

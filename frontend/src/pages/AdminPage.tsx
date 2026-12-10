@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchAdminUsers,
@@ -58,6 +58,7 @@ const SETTING_GROUPS: SettingsGroupDef[] = [
   { titleKey: 'admin.groupBot', prefix: 'bot.' },
   { titleKey: 'admin.groupCleanup', prefix: 'cleanup.' },
   { titleKey: 'admin.groupNotify', prefix: 'notify.', noteKey: 'admin.groupNotifyNote' },
+  { titleKey: 'admin.groupWebhook', prefix: 'webhook.', noteKey: 'admin.groupWebhookNote' },
 ];
 
 /** Einstellungen, die nur mit der BigBlueButton-Anbindung (BBB_ON) Sinn ergeben. */
@@ -180,6 +181,7 @@ const TEST_ENDPOINTS: Record<string, string> = {
   'llm.': '/api/admin/settings/test-llm',
   'documents.': '/api/admin/settings/test-tika',
   'notify.': '/api/admin/settings/test-mail',
+  'webhook.': '/api/admin/settings/test-webhook',
 };
 
 /** Einstellungen mit fester Auswahl statt Freitext. */
@@ -214,6 +216,15 @@ const SELECT_OPTIONS: Record<string, { value: string; labelKey: TranslationKey }
     { value: 'ssl', labelKey: 'admin.notifyTlsSsl' },
     { value: 'none', labelKey: 'admin.notifyTlsNone' },
   ],
+  'webhook.format': [
+    { value: 'json', labelKey: 'admin.webhookFormatJson' },
+    { value: 'mattermost', labelKey: 'admin.webhookFormatMattermost' },
+    { value: 'teams', labelKey: 'admin.webhookFormatTeams' },
+  ],
+  'webhook.language': [
+    { value: 'de', labelKey: 'admin.webhookLanguageDe' },
+    { value: 'en', labelKey: 'admin.webhookLanguageEn' },
+  ],
 };
 
 /** Kurze Hilfe-Tooltips zu erklärungsbedürftigen Einstellungen. */
@@ -237,6 +248,16 @@ const KEY_HELP: Record<string, TranslationKey> = {
   'notify.smtpPassword': 'admin.keyHelp.notifySmtpPassword',
   'notify.from': 'admin.keyHelp.notifyFrom',
   'notify.tls': 'admin.keyHelp.notifyTls',
+  'notify.adminDigest': 'admin.keyHelp.notifyAdminDigest',
+  'webhook.enabled': 'admin.keyHelp.webhookEnabled',
+  'webhook.url': 'admin.keyHelp.webhookUrl',
+  'webhook.format': 'admin.keyHelp.webhookFormat',
+  'webhook.secret': 'admin.keyHelp.webhookSecret',
+  'webhook.includeDetails': 'admin.keyHelp.webhookIncludeDetails',
+  'webhook.userTargets': 'admin.keyHelp.webhookUserTargets',
+  'webhook.allowedHosts': 'admin.keyHelp.webhookAllowedHosts',
+  'webhook.language': 'admin.keyHelp.webhookLanguage',
+  'webhook.timeoutSeconds': 'admin.keyHelp.webhookTimeoutSeconds',
   'speakers.bbbActivity': 'admin.keyHelp.speakersBbbActivity',
   'llm.baseUrl': 'admin.keyHelp.llmBaseUrl',
   'llm.apiKey': 'admin.keyHelp.llmApiKey',
@@ -282,6 +303,7 @@ const KEY_HELP: Record<string, TranslationKey> = {
 };
 
 type AdminTab = 'settings' | 'auth' | 'users' | 'groups' | 'processing';
+const ADMIN_TABS: AdminTab[] = ['settings', 'auth', 'users', 'groups', 'processing'];
 
 /** Nachladeintervall des Betriebsbildes – kurz, weil sich die Schlange bewegt. */
 const PROCESSING_REFRESH_MS = 10_000;
@@ -289,7 +311,12 @@ const PROCESSING_REFRESH_MS = 10_000;
 export default function AdminPage() {
   const { t } = useI18n();
   const user = useAppSelector((s) => s.auth.user);
-  const [tab, setTab] = useState<AdminTab>('settings');
+  // Direkt ansteuerbar, z. B. /admin?tab=processing aus der Sammelmeldung (#41)
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState<AdminTab>(
+    ADMIN_TABS.includes(initialTab as AdminTab) ? (initialTab as AdminTab) : 'settings',
+  );
 
   if (!user?.admin) {
     return <Navigate to="/" replace />;

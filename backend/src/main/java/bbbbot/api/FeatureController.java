@@ -24,9 +24,11 @@ public class FeatureController {
     /**
      * @param bbbEnabled        BigBlueButton-Bots verfuegbar (Umgebungsvariable BBB_ON)
      * @param mailNotifications E-Mail-Benachrichtigung vom Admin eingeschaltet
-     *                          (notify.enabled) - nur dann zeigt das Konto den Schalter
+     *                          (notify.enabled) - nur dann bietet das Konto Mail an
+     * @param webhookNotifications Nutzer duerfen ein eigenes Webhook-Ziel eintragen
+     *                          (webhook.enabled und webhook.userTargets)
      */
-    public record FeaturesView(boolean bbbEnabled, boolean mailNotifications) {}
+    public record FeaturesView(boolean bbbEnabled, boolean mailNotifications, boolean webhookNotifications) {}
 
     @GetMapping("/api/public/features")
     public FeaturesView features() {
@@ -36,6 +38,13 @@ public class FeatureController {
         } catch (RuntimeException e) {
             mail = false;
         }
-        return new FeaturesView(props.getBbb().isEnabled(), mail);
+        boolean webhook;
+        try {
+            webhook = settings.getBool(SettingsService.WEBHOOK_ENABLED)
+                    && settings.getBool(SettingsService.WEBHOOK_USER_TARGETS);
+        } catch (RuntimeException e) {
+            webhook = false;
+        }
+        return new FeaturesView(props.getBbb().isEnabled(), mail, webhook);
     }
 }

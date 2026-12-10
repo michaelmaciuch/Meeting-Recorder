@@ -117,15 +117,37 @@ export const en: typeof de = {
     emailLabel: 'Email address',
     emailMissing: 'none on record',
     changePassword: 'Change password',
-    notifyHeading: 'Email notifications',
-    notifyLabel: 'Email me when the analysis of my recordings is ready or fails',
+    notifyHeading: 'Notifications',
     notifyHint:
-      'The email arrives as soon as transcript and summary are ready – and when the analysis still fails after several attempts. It contains a link to the recording and is written in the language selected here.',
+      'The message arrives as soon as transcript and summary are ready – and when the analysis still fails after several attempts. It contains a link to the recording and is written in the language selected here.',
     notifyNoEmail:
       'Your account has no email address, so no email can be sent. The address comes from sign-in (Active Directory or single sign-on) or is entered by an administrator.',
-    notifyUnavailable: 'Email notifications are not set up on this server.',
-    notifySavedOn: 'Notifications turned on.',
-    notifySavedOff: 'Notifications turned off.',
+    notifyUnavailable: 'Notifications are not set up on this server.',
+    channelLabel: 'Notify me when the analysis of my recordings is ready or fails, by',
+    channelEmail: 'Email',
+    channelWebhook: 'Webhook (e.g. Mattermost, Slack or Teams)',
+    channelBoth: 'Email and webhook',
+    channelNone: 'not at all',
+    channelSaved: 'Notification setting saved.',
+    webhookHeading: 'Personal webhook',
+    webhookIntro:
+      'Send messages about your recordings to your own channel, such as an incoming webhook in Mattermost or Slack or a Teams workflow "When a Teams webhook request is received". Takes effect when "Webhook" or "Email and webhook" is selected above.',
+    webhookMissing: 'No webhook address saved yet – until then no webhook message is sent.',
+    webhookUrlLabel: 'Webhook address',
+    webhookFormatLabel: 'Format',
+    webhookFormatJson: 'JSON (own scripts, automation)',
+    webhookFormatMattermost: 'Mattermost / Slack / Rocket.Chat',
+    webhookFormatTeams: 'Microsoft Teams (workflows)',
+    webhookSecretLabel: 'Secret for the signature (optional)',
+    webhookSecretKeep: 'set – leave empty to keep it',
+    webhookSecretHint:
+      'With a secret, every call carries the headers X-MeetingRecorder-Timestamp and X-MeetingRecorder-Signature (sha256=HMAC over "timestamp.body"). It is never shown again.',
+    webhookSave: 'Save',
+    webhookTest: 'Send test message',
+    webhookRemove: 'Remove webhook',
+    webhookSecretRemove: 'Remove secret',
+    webhookSaved: 'Webhook saved.',
+    webhookRemoved: 'Webhook removed.',
   },
 
   changePassword: {
@@ -1312,6 +1334,14 @@ export const en: typeof de = {
       'Recording of the user\'s own screen directly in the browser. Requires an HTTPS connection and Chrome or Edge – details in docs/SCREEN_CAPTURE.md.',
     groupBot: 'Bot behaviour',
     groupCleanup: 'Clean-up',
+    groupWebhook: 'Webhook notifications',
+    groupWebhookNote:
+      'The same occasions as the email – analysis ready or finally failed – additionally by webhook, for example to Mattermost, Slack or Microsoft Teams. The installation-wide target (url) receives every message and the summary of failed jobs; users can add their own target under "Account". Without includeDetails only event, recording ID and link are sent. A webhook error never holds up processing, it only appears in the server log. "Test connection" sends a test message to the saved url, even while enabled is still off.',
+    webhookFormatJson: 'json – own structure for scripts and automation',
+    webhookFormatMattermost: 'mattermost – {"text": …} for Mattermost, Slack, Rocket.Chat',
+    webhookFormatTeams: 'teams – Adaptive Card for a Teams workflow',
+    webhookLanguageDe: 'de – German',
+    webhookLanguageEn: 'en – English',
     groupNotify: 'Email notifications',
     groupNotifyNote:
       'The owner of a recording receives an email when its analysis is ready or fails after the last attempt. Sent via SMTP – an internal mail server or Amazon SES (SMTP interface). Every user can turn the emails off under “Account”. “Test connection” sends a test email to your own address using the saved values, even while enabled is still off.',
@@ -1433,6 +1463,24 @@ export const en: typeof de = {
         'Sender of the emails, e.g. Meeting Recorder <rec@example.org>. With Amazon SES the address or its domain must be verified in SES. Empty = the user name, if it is an email address.',
       notifyTls:
         'Transport encryption. starttls requires TLS – if the server does not offer it, nothing is sent unencrypted.',
+      notifyAdminDigest:
+        'Summary for all admins: shortly after the end of the processing window (processing.windowEnd), an email to every admin account with an address and a message to the installation-wide webhook target – only if jobs have failed for good and are not yet acknowledged since the last report. Each failure is reported only once.',
+      webhookEnabled:
+        'Send webhook messages – to the installation-wide target and to the users\' targets. Off = no webhook calls, not even the summary by webhook.',
+      webhookUrl:
+        'Installation-wide target, e.g. a team or admin channel. Receives every message, regardless of the users\' choice. Empty = none. This address is trusted and may also be an internal server.',
+      webhookFormat:
+        'Format for the installation-wide target. For Teams, create a workflow with the trigger "When a Teams webhook request is received" and enter its address; the old Office 365 connectors are being retired.',
+      webhookSecret:
+        'Optional secret: every call then carries X-MeetingRecorder-Timestamp and X-MeetingRecorder-Signature: sha256=<hex>, an HMAC-SHA256 over "<timestamp>.<body>". This lets the receiver verify the origin.',
+      webhookIncludeDetails:
+        'Include title, owner and error text. Off (default) = only event, recording ID and link – webhook targets are often cloud services. Applies to all targets.',
+      webhookUserTargets: 'Users may enter their own webhook target under "Account" and choose "Webhook" as their channel.',
+      webhookAllowedHosts:
+        'Allowed hosts for user targets, comma-separated; subdomains included (example.org also allows chat.example.org). Empty = all public hosts, internal, loopback and link-local addresses are then blocked. Enter internal chat servers (e.g. Mattermost on the intranet) here.',
+      webhookLanguage: 'Language of messages to the installation-wide target. User targets follow the language of their account.',
+      webhookTimeoutSeconds:
+        'Time limit per call for connecting and the response. Redirects are not followed; an error only appears in the log.',
       cleanupOlderThanDays:
         'After this many days recordings move to the trash. Recordings marked "Keep permanently" are exempt; a restored one gets the full period again.',
       cleanupTrashDays:
