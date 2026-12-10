@@ -547,7 +547,7 @@ public class RecordingController {
         AppUser user = CurrentUser.get();
         Recording recording = access.requireReadable(id, user);
         List<Dtos.SegmentView> segments = segmentRepo.findByRecordingIdOrderBySeq(id).stream()
-                .map(Dtos.SegmentView::of).toList();
+                .map(s -> Dtos.SegmentView.of(s, store)).toList();
         List<Dtos.SummaryView> summaries = summaries(id);
         List<Dtos.JobView> jobs = jobRepo.findByRecordingIdOrderByCreatedAtDesc(id).stream()
                 .map(Dtos.JobView::of).toList();

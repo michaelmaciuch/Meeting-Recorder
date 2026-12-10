@@ -246,15 +246,11 @@ public final class Dtos {
      */
     public record SegmentView(UUID id, int seq, String status, Long durationMs, Long sizeBytes,
                               boolean hasAudio, boolean hasTranscript) {
-        public static SegmentView of(RecordingSegment s) {
-            return new SegmentView(s.getId(), s.getSeq(), s.getStatus().name(), s.getDurationMs(),
-                    s.getSizeBytes(), audioExists(s),
-                    s.getTranscriptText() != null && !s.getTranscriptText().isBlank());
-        }
-
-        private static boolean audioExists(RecordingSegment s) {
+        public static SegmentView of(RecordingSegment s, bbbbot.storage.FileStore store) {
             // Mit Ablage ohne Bucket-Anfrage je Segment (siehe FileStore#probablyExists)
-            return bbbbot.storage.FileStore.probablyExists(s.getMp3Path());
+            return new SegmentView(s.getId(), s.getSeq(), s.getStatus().name(), s.getDurationMs(),
+                    s.getSizeBytes(), store.probablyExists(s.getMp3Path()),
+                    s.getTranscriptText() != null && !s.getTranscriptText().isBlank());
         }
     }
 

@@ -72,9 +72,6 @@ public class FileStore {
 
     private static final int UPLOAD_ATTEMPTS = 3;
 
-    /** Fuer Stellen ohne Zugriff auf die Bean (Ansichts-DTOs). */
-    private static volatile boolean remoteMode;
-
     private final Path root;
     private final ObjectStore remote;
     private final String prefix;
@@ -96,7 +93,6 @@ public class FileStore {
         this.remote = remote;
         this.prefix = normalizePrefix(storage.getS3() == null ? null : storage.getS3().getPrefix());
         this.cacheTtl = Duration.ofHours(Math.max(1, storage.getCacheHours()));
-        remoteMode = remote != null;
         if (remote != null) {
             try {
                 remote.check();
@@ -113,10 +109,6 @@ public class FileStore {
     }
 
     /** True, wenn Dateien in einem Bucket liegen (und lokal fehlen duerfen). */
-    public static boolean isRemoteMode() {
-        return remoteMode;
-    }
-
     public boolean isRemote() {
         return remote != null;
     }
@@ -201,10 +193,14 @@ public class FileStore {
     /**
      * Schnelle Pruefung ohne Netzwerk: lokal vorhanden oder - mit Ablage - als
      * vorhanden angenommen. Fuer Listen, die sonst je Eintrag den Bucket fragten.
+     *
+     * <p>Bewusst eine Instanzmethode: Frueher hing das an einem statischen Feld,
+     * das jeder Konstruktor setzte - ein Test mit Bucket schaltete damit fuer alle
+     * spaeter laufenden Tests derselben JVM auf "Ablage" um.
      */
-    public static boolean probablyExists(String path) {
+    public boolean probablyExists(String path) {
         if (path == null || path.isBlank()) return false;
-        return remoteMode || Files.exists(Path.of(path));
+        return remote != null || Files.exists(Path.of(path));
     }
 
     /** Groesse lokal oder aus der Ablage; 0, wenn nirgends vorhanden. */

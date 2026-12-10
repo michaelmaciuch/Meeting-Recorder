@@ -110,7 +110,7 @@ public class FullAudioService {
         return segmentRepo.findByRecordingIdOrderBySeq(recordingId).stream()
                 .filter(s -> s.getStatus() == RecordingSegment.Status.READY)
                 .map(RecordingSegment::getMp3Path)
-                .filter(bbbbot.storage.FileStore::probablyExists)
+                .filter(store::probablyExists)
                 .map(Path::of)
                 .toList();
     }

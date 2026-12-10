@@ -218,9 +218,11 @@ class FileStoreTest {
 
         assertThat(local.publish(file)).isTrue();
         assertThat(local.isRemote()).isFalse();
-        assertThat(FileStore.isRemoteMode()).isFalse();
-        assertThat(FileStore.probablyExists(file.toString())).isTrue();
-        assertThat(FileStore.probablyExists(root.resolve("fehlt.mp3").toString())).isFalse();
+        assertThat(local.probablyExists(file.toString())).isTrue();
+        assertThat(local.probablyExists(root.resolve("fehlt.mp3").toString())).isFalse();
+        // Ein Store mit Ablage (setUp) aendert daran nichts - frueher ein
+        // statisches Feld, das zwischen Tests durchschlug.
+        assertThat(store.probablyExists(root.resolve("fehlt.mp3").toString())).isTrue();
     }
 
     private Path write(String relative, String content) throws IOException {

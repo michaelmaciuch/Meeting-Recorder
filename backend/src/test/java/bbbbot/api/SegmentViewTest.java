@@ -1,6 +1,10 @@
 package bbbbot.api;
 
+import bbbbot.config.AppProperties;
 import bbbbot.domain.RecordingSegment;
+import bbbbot.storage.FileStore;
+import bbbbot.storage.ObjectStore;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,24 +26,50 @@ class SegmentViewTest {
     @TempDir
     Path dir;
 
+    /** Lokaler Store ohne Ablage - mit Ablage gilt jede Datei als vorhanden. */
+    private FileStore store;
+
+    @BeforeEach
+    void setUp() {
+        AppProperties props = new AppProperties();
+        props.getStorage().setRootDir(dir.toString());
+        store = new FileStore(props, (ObjectStore) null);
+    }
+
     @Test
     void vorhandeneDateiGiltAlsAbspielbar() throws IOException {
         Path mp3 = Files.writeString(dir.resolve("0.mp3"), "audio", StandardCharsets.UTF_8);
 
-        assertThat(Dtos.SegmentView.of(segment(mp3.toString())).hasAudio()).isTrue();
+        assertThat(Dtos.SegmentView.of(segment(mp3.toString()), store).hasAudio()).isTrue();
     }
 
     @Test
     void fehlendeDateiGiltNichtAlsAbspielbar() {
         String missing = dir.resolve("weg.mp3").toString();
 
-        assertThat(Dtos.SegmentView.of(segment(missing)).hasAudio()).isFalse();
+        assertThat(Dtos.SegmentView.of(segment(missing), store).hasAudio()).isFalse();
+    }
+
+    /**
+     * Regression: Der Ablage-Modus war ein statisches Feld, das jeder FileStore
+     * beim Bauen setzte. Lief vorher ein Test mit Bucket (FileStoreTest), galt hier
+     * auch die fehlende Datei als vorhanden - je nach Reihenfolge der Testklassen.
+     */
+    @Test
+    void einStoreMitAblageWirktNichtAufAndere() {
+        AppProperties props = new AppProperties();
+        props.getStorage().setRootDir(dir.toString());
+        FileStore remote = new FileStore(props, org.mockito.Mockito.mock(ObjectStore.class));
+        String missing = dir.resolve("weg.mp3").toString();
+
+        assertThat(Dtos.SegmentView.of(segment(missing), remote).hasAudio()).isTrue();
+        assertThat(Dtos.SegmentView.of(segment(missing), store).hasAudio()).isFalse();
     }
 
     @Test
     void ohnePfadGibtEsKeinAudio() {
-        assertThat(Dtos.SegmentView.of(segment(null)).hasAudio()).isFalse();
-        assertThat(Dtos.SegmentView.of(segment("  ")).hasAudio()).isFalse();
+        assertThat(Dtos.SegmentView.of(segment(null), store).hasAudio()).isFalse();
+        assertThat(Dtos.SegmentView.of(segment("  "), store).hasAudio()).isFalse();
     }
 
     private static RecordingSegment segment(String mp3Path) {

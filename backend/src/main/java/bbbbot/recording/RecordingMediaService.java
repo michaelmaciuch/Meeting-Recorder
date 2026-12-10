@@ -190,7 +190,7 @@ public class RecordingMediaService {
      */
     public boolean hasVideo(Recording recording) {
         if (recording.getVideoPath() == null) return false;
-        if (FileStore.isRemoteMode()) return recording.getVideoStatus() == Recording.VideoStatus.READY;
+        if (store.isRemote()) return recording.getVideoStatus() == Recording.VideoStatus.READY;
         return Files.exists(Path.of(recording.getVideoPath()));
     }
 
