@@ -56,6 +56,32 @@ export const de = {
     languageLabel: 'Sprache',
   },
 
+  about: {
+    button: 'Info',
+    buttonTitle: 'Über den Meeting Recorder und Änderungen',
+    title: 'Über den Meeting Recorder',
+    tabAbout: 'Über',
+    tabChangelog: 'Änderungen',
+    version: 'Version {{version}}',
+    intro:
+      'Der Meeting Recorder zeichnet Besprechungen auf, schreibt sie automatisch mit und fasst sie per KI zusammen – damit niemand mehr Protokoll tippen muss und alle Beteiligten nachlesen können, was besprochen wurde.',
+    featureCapture:
+      'Aufnehmen: Datei hochladen, direkt im Browser Bildschirm, Kamera oder Mikrofon aufzeichnen – oder optional einen Bot in BigBlueButton-Räume schicken.',
+    featureTranscript:
+      'Transkript: automatische Spracherkennung mit Sprechern, geglättet mit persönlichem und gemeinsamem Glossar; ein Klick auf eine Zeile spielt die Stelle ab.',
+    featureSummary:
+      'Zusammenfassung: KI-Auswertung nach Vorlage oder freier Struktur, mit beigefügten Unterlagen als Kontext und mehreren Fassungen zum Vergleich.',
+    featureShare:
+      'Teilen: mit Personen und Gruppen, auf Wunsch mit Schreibrecht, oder per Freigabe-Link; Download als Markdown oder Word.',
+    featureProviders:
+      'Betrieb: Spracherkennung und KI wahlweise auf eigenen Servern im Intranet oder bei Cloud-Anbietern.',
+    feedback: 'Fehler gefunden oder eine Idee? Melden Sie es gern als GitHub-Issue.',
+    reportBug: 'Fehler melden',
+    requestFeature: 'Feature wünschen',
+    showChangelog: 'Was ist neu?',
+    license: 'Open Source unter der MIT-Lizenz.',
+  },
+
   login: {
     hint: 'Melden Sie sich mit Ihren AD-Zugangsdaten an.',
     username: 'Benutzername',

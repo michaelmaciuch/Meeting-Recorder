@@ -1,8 +1,21 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { loggedOut, saveLanguage } from '../store/authSlice';
 import { LANGUAGES, useI18n } from '../i18n';
 import type { Language } from '../i18n';
+import AboutDialog, { APP_VERSION } from './AboutDialog';
+
+/** Zuletzt im Info-Dialog gesehene Version – bis dahin trägt der Knopf einen Punkt. */
+const SEEN_VERSION_KEY = 'bbb_about_seen_version';
+
+function readSeenVersion(): string | null {
+  try {
+    return localStorage.getItem(SEEN_VERSION_KEY);
+  } catch {
+    return null;
+  }
+}
 
 export default function Layout() {
   const dispatch = useAppDispatch();
@@ -10,6 +23,18 @@ export default function Layout() {
   const user = useAppSelector((s) => s.auth.user);
   const bbbEnabled = useAppSelector((s) => s.features.bbbEnabled);
   const { t, language } = useI18n();
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [hasNews, setHasNews] = useState(() => readSeenVersion() !== APP_VERSION);
+
+  const openAbout = () => {
+    setAboutOpen(true);
+    setHasNews(false);
+    try {
+      localStorage.setItem(SEEN_VERSION_KEY, APP_VERSION);
+    } catch {
+      // Ohne localStorage erscheint der Punkt eben bei jedem Laden wieder.
+    }
+  };
 
   const handleLogout = () => {
     dispatch(loggedOut());
@@ -35,6 +60,15 @@ export default function Layout() {
           </nav>
           <div className="app-user">
             <span className="app-user-name">{user?.displayName}</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm about-button"
+              onClick={openAbout}
+              title={t('about.buttonTitle')}
+            >
+              {t('about.button')}
+              {hasNews && <span className="about-news-dot" aria-hidden="true" />}
+            </button>
             <select
               className="language-select"
               aria-label={t('app.languageLabel')}
@@ -66,6 +100,7 @@ export default function Layout() {
       <main className="app-main">
         <Outlet />
       </main>
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
     </div>
   );
 }

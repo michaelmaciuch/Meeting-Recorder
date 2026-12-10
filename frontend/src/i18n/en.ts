@@ -54,6 +54,32 @@ export const en: typeof de = {
     languageLabel: 'Language',
   },
 
+  about: {
+    button: 'Info',
+    buttonTitle: 'About Meeting Recorder and changes',
+    title: 'About Meeting Recorder',
+    tabAbout: 'About',
+    tabChangelog: 'Changes',
+    version: 'Version {{version}}',
+    intro:
+      'Meeting Recorder records meetings, transcribes them automatically and summarises them with AI – so nobody has to type minutes any more and everyone involved can read up on what was discussed.',
+    featureCapture:
+      'Record: upload a file, record your screen, camera or microphone right in the browser – or optionally send a bot into BigBlueButton rooms.',
+    featureTranscript:
+      'Transcript: automatic speech recognition with speakers, smoothed with a personal and a shared glossary; a click on a line plays that moment.',
+    featureSummary:
+      'Summary: AI analysis following a template or a free structure, with attached documents as context and several versions to compare.',
+    featureShare:
+      'Share: with people and groups, with edit rights if you like, or via a share link; download as Markdown or Word.',
+    featureProviders:
+      'Operation: speech recognition and AI either on your own servers in the intranet or with cloud providers.',
+    feedback: 'Found a bug or have an idea? Feel free to report it as a GitHub issue.',
+    reportBug: 'Report a bug',
+    requestFeature: 'Request a feature',
+    showChangelog: "What's new?",
+    license: 'Open source under the MIT licence.',
+  },
+
   login: {
     hint: 'Sign in with your AD credentials.',
     username: 'Username',

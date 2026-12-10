@@ -15,6 +15,8 @@ WORKDIR /fe
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+# Der Info-Dialog zeigt das Changelog aus dem Repo-Root (Import ../CHANGELOG*.md)
+COPY CHANGELOG.md CHANGELOG.en.md /
 RUN npm run build
 
 # --- Backend-Build (bindet das Frontend als statische Ressourcen ein) ---

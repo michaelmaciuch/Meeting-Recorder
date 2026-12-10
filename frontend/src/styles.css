@@ -3276,3 +3276,59 @@ tbody tr:hover {
   margin-top: 1rem;
   padding-top: 1rem;
 }
+
+/* ===== Info-Dialog ===== */
+.about-button {
+  position: relative;
+}
+
+/* Punkt am Info-Knopf: eine neue Version wurde noch nicht angesehen */
+.about-news-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e05d54;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.about-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+
+.about-features {
+  padding-left: 1.2rem;
+  line-height: 1.55;
+}
+
+.about-features li + li {
+  margin-top: 0.35rem;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.about-license {
+  font-size: 0.85rem;
+  margin-bottom: 0;
+}
+
+.about-changelog h2 {
+  font-size: 1.1rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25rem;
+}
+
+.about-changelog h3 {
+  font-size: 1rem;
+}

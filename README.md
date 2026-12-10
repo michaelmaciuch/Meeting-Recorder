@@ -1325,6 +1325,13 @@ umgestellt wird (inkl. Offline-Modell-Beschaffung):
   Mirror liegen, sonst schlägt bereits `npm ci` im Frontend-Build fehl. Zur
   Laufzeit wird nichts nachgeladen — alles liegt im Image.
 
+## Änderungen
+
+Was in welcher Version neu dazukam und was behoben wurde, steht im
+[CHANGELOG.md](CHANGELOG.md) ([English](CHANGELOG.en.md)). Dieselben Einträge
+zeigt die Anwendung selbst über den Knopf **Info** oben rechts im Reiter
+„Änderungen“. Bei jedem Release dort einen Abschnitt ergänzen.
+
 ## Fehler melden und Features vorschlagen
 
 Rückmeldungen sind ausdrücklich willkommen — von jedem, nicht nur von
