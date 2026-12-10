@@ -6,6 +6,11 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## 1.7.3 – 10.12.2026
+
+### Behoben
+- **Weiße Seite beim Öffnen einer Aufnahme:** Die Detailansicht einer Aufnahme stürzte beim Laden ab (React-Fehler #310) und zeigte nur eine weiße Seite. Sie öffnet sich wieder normal.
+
 ## 1.7.2 – 10.12.2026
 
 ### Verbessert

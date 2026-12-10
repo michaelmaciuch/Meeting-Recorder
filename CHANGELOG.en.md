@@ -5,6 +5,11 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## 1.7.3 – 2026-12-10
+
+### Fixed
+- **White screen when opening a recording:** The recording detail view crashed while loading (React error #310) and showed only a blank page. It opens normally again.
+
 ## 1.7.2 – 2026-12-10
 
 ### Improved
