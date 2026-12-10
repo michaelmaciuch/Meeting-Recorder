@@ -138,6 +138,8 @@ export default function RecordingDetailPage() {
   /** Umbenennen im Kopf: null = Anzeige, sonst der Entwurf des neuen Namens. */
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [titleBusy, setTitleBusy] = useState(false);
+  // Muss vor den frühen returns (Laden/Fehler) stehen – sonst React-Fehler #310.
+  const [retentionBusy, setRetentionBusy] = useState(false);
   // Wiedergabe der Gesamt-Tonspur: Element für den Sprung, Zeile für die Anzeige
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -379,8 +381,6 @@ export default function RecordingDetailPage() {
       setConfirmLeave(false);
     }
   };
-
-  const [retentionBusy, setRetentionBusy] = useState(false);
 
   /** „Dauerhaft behalten“ umschalten bzw. aus dem Papierkorb holen (#10). */
   const handleRetention = async (action: 'keep' | 'unkeep' | 'restore') => {
