@@ -300,8 +300,8 @@ public class SettingsService {
         - ist ein Satz bereits korrekt, gib ihn unveraendert zurueck""";
 
     private static final String DEFAULT_WARN_MESSAGE =
-        "Diese Sitzung wird aufgezeichnet. Steuerung über den Chat: ${PAUSE} pausiert, "
-        + "${DELETE} löscht die Aufnahme (mit Rückfrage), ${HELP} zeigt alle Befehle.";
+        "Diese Sitzung wird aufgezeichnet. Der Bot lässt sich über den Chat steuern – "
+        + "alle Befehle zeigt ${HELP}, pausieren mit ${PAUSE}.";
 
 
     private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
