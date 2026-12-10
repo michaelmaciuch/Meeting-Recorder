@@ -1339,11 +1339,11 @@ Mitwirkenden am Code. Wer über einen Fehler stolpert oder eine Idee hat,
 kann das direkt als GitHub-Issue eintragen:
 
 - **Fehler melden:**
-  [neues Bug-Issue anlegen](https://github.com/Posiuke/Meeting-Recorder/issues/new?template=bug_report.yml)
+  [neues Bug-Issue anlegen](https://github.com/michaelmaciuch/Meeting-Recorder/issues/new?template=bug_report.yml)
 - **Feature wünschen:**
-  [neuen Feature-Wunsch anlegen](https://github.com/Posiuke/Meeting-Recorder/issues/new?template=feature_request.yml)
+  [neuen Feature-Wunsch anlegen](https://github.com/michaelmaciuch/Meeting-Recorder/issues/new?template=feature_request.yml)
 - **Alle offenen Punkte ansehen:**
-  [Issue-Übersicht](https://github.com/Posiuke/Meeting-Recorder/issues)
+  [Issue-Übersicht](https://github.com/michaelmaciuch/Meeting-Recorder/issues)
 
 Für beides gibt es eine kurze Vorlage, die nach den wichtigsten Angaben
 fragt. Ein Blick in die bestehenden Issues lohnt sich vorab, damit nichts

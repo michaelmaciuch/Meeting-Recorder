@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to Meeting Recorder, newest version first. Please report
-bugs and wishes as a [GitHub issue](https://github.com/Posiuke/Meeting-Recorder/issues).
+bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Recorder/issues).
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 

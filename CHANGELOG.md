@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen am Meeting Recorder. Die Einträge sind nach
 Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
-[GitHub-Issue](https://github.com/Posiuke/Meeting-Recorder/issues) melden.
+[GitHub-Issue](https://github.com/michaelmaciuch/Meeting-Recorder/issues) melden.
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 

@@ -40,7 +40,7 @@ Database, volumes and settings are taken over unchanged — no migration or
 export is needed.
 
 Documentation, source code and issues:
-[github.com/Posiuke/Meeting-Recorder](https://github.com/Posiuke/Meeting-Recorder).
+[github.com/michaelmaciuch/Meeting-Recorder](https://github.com/michaelmaciuch/Meeting-Recorder).
 
 ---
 

@@ -21,7 +21,7 @@ container; PostgreSQL runs separately.
 ## Features
 
 - 📤 **File upload**: take existing audio/video files (MP3, WAV, M4A, MP4, MKV …) in as a recording and analyse them — the analysis template can be picked right in the upload dialog
-- 🖥️ **Screen recording in the browser**: capture a screen, window or tab including system audio and an optional microphone, straight from the tool — for any meeting (Teams/Zoom/WebEx, in-person). **Requires HTTPS** and Chrome/Edge, see [docs/SCREEN_CAPTURE.md](https://github.com/Posiuke/Meeting-Recorder/blob/master/docs/SCREEN_CAPTURE.md)
+- 🖥️ **Screen recording in the browser**: capture a screen, window or tab including system audio and an optional microphone, straight from the tool — for any meeting (Teams/Zoom/WebEx, in-person). **Requires HTTPS** and Chrome/Edge, see [docs/SCREEN_CAPTURE.md](https://github.com/michaelmaciuch/Meeting-Recorder/blob/master/docs/SCREEN_CAPTURE.md)
 - 📝 **Transcription** either through **your own Whisper server** (optionally with speaker separation via WhisperX) an **OpenAI-compatible cloud API**, Amazon Transcribe or **ElevenLabs Scribe** — with continuous timestamps across the whole recording and a structured view in the UI
 - ✨ **AI smoothing of the transcript** before the analysis (filler words, punctuation, recognition errors) — the original is kept and can be toggled in the transcript tab; plus a **personal and a shared glossary** for abbreviations and domain terms
 - 🧠 **AI summary** through any **OpenAI-compatible** chat endpoint — local (vLLM, Ollama) or cloud (OpenAI, Anthropic, Google Gemini, Groq, Mistral …)
@@ -120,7 +120,7 @@ context the browser does not expose `getDisplayMedia` at all. The proxy should
 set `X-Forwarded-Proto`/`-Host` (the app evaluates them) and must not buffer the
 request body (`proxy_request_buffering off`), so that the incrementally uploaded
 recording passes straight through. Ready-made nginx and Apache configurations:
-[docs/SCREEN_CAPTURE.md](https://github.com/Posiuke/Meeting-Recorder/blob/master/docs/SCREEN_CAPTURE.md).
+[docs/SCREEN_CAPTURE.md](https://github.com/michaelmaciuch/Meeting-Recorder/blob/master/docs/SCREEN_CAPTURE.md).
 
 ## Single sign-on (OpenID Connect)
 
@@ -321,7 +321,7 @@ capture system audio).
 | `capture.staleMinutes` | `5` | After this long without data a recording counts as aborted; the server then finalises it with the data it has |
 
 Setup, reverse proxy configuration and troubleshooting:
-[docs/SCREEN_CAPTURE.md](https://github.com/Posiuke/Meeting-Recorder/blob/master/docs/SCREEN_CAPTURE.md).
+[docs/SCREEN_CAPTURE.md](https://github.com/michaelmaciuch/Meeting-Recorder/blob/master/docs/SCREEN_CAPTURE.md).
 
 ## Attached documents
 
@@ -332,7 +332,7 @@ analysis, so the summary knows the subject and not just what was said.
 Text and Markdown files are read by the app itself. **PDF, Office files and
 scans need an Apache Tika server**; OCR of scanned pages is done by Tika using
 tesseract. To set that up, enable the commented-out `tika` service in
-[`docker-compose.yml`](https://github.com/Posiuke/Meeting-Recorder/blob/master/docker-compose.yml) (`apache/tika:latest-full` ships with tesseract) and set
+[`docker-compose.yml`](https://github.com/michaelmaciuch/Meeting-Recorder/blob/master/docker-compose.yml) (`apache/tika:latest-full` ships with tesseract) and set
 `tikaUrl` to `http://tika:9998` in the admin area under *Attached documents*. If
 you already run a Tika server, just enter its address there. Without it, PDFs
 fail with a clear message — and the tab says so beforehand.
@@ -426,12 +426,12 @@ to save each file before downloading"*). The application cannot force it.
 ## Source code, bugs and feature requests
 
 The source code is public on GitHub:
-[Posiuke/Meeting-Recorder](https://github.com/Posiuke/Meeting-Recorder).
+[Posiuke/Meeting-Recorder](https://github.com/michaelmaciuch/Meeting-Recorder).
 
 Bug reports and feature requests are welcome — from anyone, straight as an issue:
-[report a bug](https://github.com/Posiuke/Meeting-Recorder/issues/new?template=bug_report.yml)
-· [request a feature](https://github.com/Posiuke/Meeting-Recorder/issues/new?template=feature_request.yml)
-· [all issues](https://github.com/Posiuke/Meeting-Recorder/issues).
+[report a bug](https://github.com/michaelmaciuch/Meeting-Recorder/issues/new?template=bug_report.yml)
+· [request a feature](https://github.com/michaelmaciuch/Meeting-Recorder/issues/new?template=feature_request.yml)
+· [all issues](https://github.com/michaelmaciuch/Meeting-Recorder/issues).
 
 Please strip credentials, API keys, internal host names and meeting content from
 logs first — issues are publicly readable.

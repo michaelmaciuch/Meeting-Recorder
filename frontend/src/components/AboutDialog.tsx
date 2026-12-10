@@ -15,7 +15,7 @@ import changelogEn from '../../../CHANGELOG.en.md?raw';
 
 export const APP_VERSION = __APP_VERSION__;
 
-const REPO_URL = 'https://github.com/Posiuke/Meeting-Recorder';
+const REPO_URL = 'https://github.com/michaelmaciuch/Meeting-Recorder';
 
 const CHANGELOGS: Record<Language, string> = { de: changelogDe, en: changelogEn };
 

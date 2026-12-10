@@ -83,7 +83,7 @@ LABEL_ARGS=(
     --label "org.opencontainers.image.title=Meeting Recorder"
     --label "org.opencontainers.image.version=$VERSION_TAG"
     --label "org.opencontainers.image.revision=$GIT_TAG"
-    --label "org.opencontainers.image.source=https://github.com/Posiuke/Meeting-Recorder"
+    --label "org.opencontainers.image.source=https://github.com/michaelmaciuch/Meeting-Recorder"
 )
 docker build -f backend/Dockerfile --target full "${LABEL_ARGS[@]}" "${TAG_ARGS[@]}" .
 

@@ -33,7 +33,7 @@ unbekannte Pfade auf `index.html` umschreiben (`try_files $uri /index.html;`).
 ## Fehler melden und Features vorschlagen
 
 Fehler in der Oberfläche und Verbesserungsideen gerne als GitHub-Issue melden:
-[Bug melden](https://github.com/Posiuke/Meeting-Recorder/issues/new?template=bug_report.yml)
-· [Feature wünschen](https://github.com/Posiuke/Meeting-Recorder/issues/new?template=feature_request.yml)
-· [alle Issues](https://github.com/Posiuke/Meeting-Recorder/issues).
+[Bug melden](https://github.com/michaelmaciuch/Meeting-Recorder/issues/new?template=bug_report.yml)
+· [Feature wünschen](https://github.com/michaelmaciuch/Meeting-Recorder/issues/new?template=feature_request.yml)
+· [alle Issues](https://github.com/michaelmaciuch/Meeting-Recorder/issues).
 Details im [Haupt-README](../README.md#fehler-melden-und-features-vorschlagen).
