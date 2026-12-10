@@ -6,6 +6,12 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## 1.7.7 – 10.12.2026
+
+### Behoben
+- **Testmail ohne E-Mail-Adresse am Konto:** Das Start-Admin-Konto hat keine E-Mail-Adresse, deshalb scheiterte „Verbindung testen“ bei den Mail-Einstellungen immer mit „Ihr Konto hat keine E-Mail-Adresse“. Neben dem Test-Knopf steht jetzt ein Empfängerfeld, vorbelegt mit der eigenen Adresse.
+- **E-Mail-Adresse nachtragen:** Unter *Admin > Benutzer* lässt sich die E-Mail-Adresse jedes Kontos setzen oder entfernen. Bei AD- und SSO-Konten überschreibt die nächste Anmeldung den Wert, wenn der Anbieter eine Adresse liefert.
+
 ## 1.7.6 – 10.12.2026
 
 ### Behoben

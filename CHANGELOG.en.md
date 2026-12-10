@@ -5,6 +5,12 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## 1.7.7 – 2026-12-10
+
+### Fixed
+- **Test email without an address on the account:** The initial admin account has no email address, so “Test connection” in the mail settings always failed with “Your account has no email address”. A recipient field next to the test button now lets you choose the address; it is prefilled with your own.
+- **Add an email address later:** Under *Admin > Users* you can set or clear the email address of any account. For AD and SSO accounts, the next sign-in overwrites it if the provider supplies an address.
+
 ## 1.7.6 – 2026-12-10
 
 ### Fixed
