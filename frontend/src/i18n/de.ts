@@ -1344,6 +1344,8 @@ export const de = {
     testConnection: 'Verbindung testen',
     testing: 'Wird getestet…',
     testAfterSave: 'Zum Testen zuerst speichern.',
+    testMailTo: 'Testmail an',
+    testMailToPlaceholder: 'name@beispiel.de',
     groupWhisper: 'Spracherkennung (Whisper)',
     groupWhisperNote:
       'provider „local" nutzt den Whisper-Server im Intranet (Einstellung url). provider „openai" nutzt eine OpenAI-kompatible Cloud-API (Einstellungen openaiUrl, openaiApiKey, openaiModel) – z. B. OpenAI oder Groq. Achtung: Bei Cloud-APIs verlassen die Audiodaten das eigene Netz. Sprechererkennung (diarize) braucht lokal WhisperX, in der Cloud ein Diarisierungs-Modell (openaiDiarizeModel, bei OpenAI gpt-4o-transcribe-diarize). provider „aws-transcribe" nutzt Amazon Transcribe (awsRegion, awsBucket, awsMaxSpeakers, awsVocabulary): Die ganze Aufnahme geht in einem Auftrag hin, die Sprecher bleiben so über alle Segmente gleich; Anmeldung über die AWS-Rolle, ohne Schlüssel. provider „elevenlabs" nutzt ElevenLabs Scribe (elevenlabsApiKey, elevenlabsModel – Standard scribe_v3): ebenfalls die ganze Aufnahme in einer Anfrage, Fachbegriffe auf Wunsch aus dem gemeinsamen Glossar.',
@@ -1463,6 +1465,9 @@ export const de = {
     usersTypeSso: 'SSO ({{provider}})',
     usersMustChange: 'Passwortwechsel ausstehend',
     usersResetPassword: 'Passwort zurücksetzen',
+    usersEmailEdit: 'E-Mail ändern',
+    usersEmailSave: 'Speichern',
+    usersEmailSsoHint: 'Liefert die Anmeldung eine Adresse, überschreibt sie diesen Wert.',
     usersResetSubmit: 'Setzen',
     usersResetDone: 'Neues Passwort für „{{username}}“ (muss beim nächsten Login geändert werden):',
     usersStatus: 'Status',

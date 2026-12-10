@@ -14,6 +14,7 @@ import {
   saveAuthConfig,
   saveSettings,
   setUserAdmin,
+  setUserEmail,
   testLdap,
 } from '../store/adminSlice';
 import Spinner from '../components/Spinner';
@@ -553,6 +554,10 @@ function SettingsTab() {
   const dispatch = useAppDispatch();
   const { settings, defaults, schema, settingsLoading, settingsError } = useAppSelector((s) => s.admin);
   const bbbEnabled = useAppSelector((s) => s.features.bbbEnabled);
+  const meForTest = useAppSelector((s) => s.auth.user);
+  // Empfänger der Testmail – vorbelegt mit der eigenen Adresse; leer lässt das
+  // Backend auf die Adresse des Kontos zurückfallen.
+  const [testMailTo, setTestMailTo] = useState(() => meForTest?.email ?? '');
   const [values, setValues] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<
     Record<string, { kind: 'success' | 'error'; text: string }>
@@ -716,7 +721,12 @@ function SettingsTab() {
       return next;
     });
     try {
-      const result = await api<ConnectionTestResult>(endpoint, { method: 'POST' });
+      const result = await api<ConnectionTestResult>(
+        endpoint,
+        def.prefix === 'notify.'
+          ? { method: 'POST', body: { to: testMailTo.trim() } }
+          : { method: 'POST' },
+      );
       setMessages((m) => ({
         ...m,
         [def.prefix]: { kind: result.success ? 'success' : 'error', text: result.message },
@@ -950,6 +960,18 @@ function SettingsTab() {
                   >
                     {testingGroup === def.prefix ? t('admin.testing') : t('admin.testConnection')}
                   </button>
+                  {def.prefix === 'notify.' && (
+                    <input
+                      type="email"
+                      className="test-mail-to"
+                      value={testMailTo}
+                      aria-label={t('admin.testMailTo')}
+                      title={t('admin.testMailTo')}
+                      placeholder={t('admin.testMailToPlaceholder')}
+                      spellCheck={false}
+                      onChange={(e) => setTestMailTo(e.target.value)}
+                    />
+                  )}
                   {dirtyCount > 0 && (
                     <span className="muted">{t('admin.testAfterSave')}</span>
                   )}
@@ -1160,6 +1182,8 @@ function UsersTab() {
   const [resetUserId, setResetUserId] = useState<string | null>(null);
   const [resetPassword, setResetPassword] = useState('');
   const [resetDone, setResetDone] = useState<{ username: string; password: string } | null>(null);
+  const [emailUserId, setEmailUserId] = useState<string | null>(null);
+  const [emailDraft, setEmailDraft] = useState('');
   const [refreshedAt, setRefreshedAt] = useState<string>(() => new Date().toISOString());
 
   // Der Zustand ist nur brauchbar, wenn er aktuell ist: Die Liste lädt sich
@@ -1209,6 +1233,20 @@ function UsersTab() {
       setResetDone({ username, password: resetPassword });
       setResetUserId(null);
       setResetPassword('');
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const handleEmail = async (userId: string) => {
+    setError(null);
+    setBusyUserId(userId);
+    try {
+      await dispatch(setUserEmail({ userId, email: emailDraft.trim() })).unwrap();
+      setEmailUserId(null);
+      setEmailDraft('');
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -1372,7 +1410,59 @@ function UsersTab() {
                       ))}
                   </td>
                   <td>{user.displayName}</td>
-                  <td>{user.email ?? '–'}</td>
+                  <td>
+                    {emailUserId === user.id ? (
+                      <form
+                        className="admin-reset-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleEmail(user.id);
+                        }}
+                      >
+                        <input
+                          type="email"
+                          value={emailDraft}
+                          aria-label={t('admin.usersEmail')}
+                          spellCheck={false}
+                          autoFocus
+                          onChange={(e) => setEmailDraft(e.target.value)}
+                        />
+                        <button
+                          type="submit"
+                          className="btn btn-primary btn-sm"
+                          disabled={busyUserId === user.id}
+                        >
+                          {t('admin.usersEmailSave')}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setEmailUserId(null)}
+                        >
+                          {t('common.cancel')}
+                        </button>
+                        {!user.local && (
+                          <div className="muted">{t('admin.usersEmailSsoHint')}</div>
+                        )}
+                      </form>
+                    ) : (
+                      <>
+                        {user.email ?? '–'}
+                        <div>
+                          <button
+                            type="button"
+                            className="link-button"
+                            onClick={() => {
+                              setEmailUserId(user.id);
+                              setEmailDraft(user.email ?? '');
+                            }}
+                          >
+                            {t('admin.usersEmailEdit')}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </td>
                   <td>
                     {user.online ? (
                       <span className="badge badge-green badge-pulse">

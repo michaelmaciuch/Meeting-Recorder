@@ -130,6 +130,22 @@ export const setUserAdmin = createAsyncThunk<
   }
 });
 
+/** E-Mail-Adresse eines Kontos setzen; leer entfernt sie. */
+export const setUserEmail = createAsyncThunk<
+  AdminUserView,
+  { userId: string; email: string },
+  { rejectValue: string }
+>('admin/setUserEmail', async ({ userId, email }, { rejectWithValue }) => {
+  try {
+    return await api<AdminUserView>(`/api/admin/users/${userId}/email`, {
+      method: 'PUT',
+      body: { email },
+    });
+  } catch (e) {
+    return rejectWithValue(errorMessage(e));
+  }
+});
+
 /** Lokales Konto anlegen (ohne LDAP); das Initialpasswort muss beim ersten Login geändert werden. */
 export const createLocalUser = createAsyncThunk<
   AdminUserView,
@@ -295,6 +311,12 @@ const adminSlice = createSlice({
         state.processing = action.payload;
       })
       .addCase(setUserAdmin.fulfilled, (state, action) => {
+        const idx = state.users.findIndex((u) => u.id === action.payload.id);
+        if (idx >= 0) {
+          state.users[idx] = action.payload;
+        }
+      })
+      .addCase(setUserEmail.fulfilled, (state, action) => {
         const idx = state.users.findIndex((u) => u.id === action.payload.id);
         if (idx >= 0) {
           state.users[idx] = action.payload;

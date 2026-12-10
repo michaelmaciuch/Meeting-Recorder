@@ -7,6 +7,7 @@ import bbbbot.domain.AppUser;
 import bbbbot.domain.Recording;
 import bbbbot.llm.LlmClient;
 import bbbbot.media.FfmpegService;
+import bbbbot.notify.EmailAddresses;
 import bbbbot.repository.Repositories.AppUserRepo;
 import bbbbot.repository.Repositories.RecordingRepo;
 import bbbbot.settings.AuthSettingsService;
@@ -285,6 +286,27 @@ public class AdminController {
         }
         target.setAdmin(request.admin());
         userRepo.save(target);
+        return adminView(target, runningRecordingsByOwner());
+    }
+
+    /**
+     * E-Mail-Adresse eines Kontos setzen oder entfernen - vor allem fuer lokale
+     * Konten wie den Start-Admin, die ohne Adresse angelegt werden. Bei AD- und
+     * SSO-Konten ueberschreibt die naechste Anmeldung den Wert, sofern der
+     * Anbieter eine Adresse liefert.
+     */
+    @PutMapping("/users/{userId}/email")
+    public Dtos.AdminUserView setEmail(@PathVariable UUID userId,
+                                       @RequestBody Dtos.SetEmailRequest request) {
+        AppUser target = userRepo.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Nutzer nicht gefunden"));
+        String email = request == null || request.email() == null ? "" : request.email().trim();
+        if (!email.isEmpty() && !EmailAddresses.isValid(email)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungueltige E-Mail-Adresse");
+        }
+        target.setEmail(email.isEmpty() ? null : email);
+        userRepo.save(target);
+        log.info("E-Mail von '{}' geaendert von {}", target.getUsername(), CurrentUser.get().getUsername());
         return adminView(target, runningRecordingsByOwner());
     }
 

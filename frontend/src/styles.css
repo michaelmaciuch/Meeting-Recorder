@@ -3234,6 +3234,10 @@ tbody tr:hover {
   max-width: 12rem;
 }
 
+.test-mail-to {
+  max-width: 16rem;
+}
+
 /* ===== Admin: OIDC-Anbieter ===== */
 .oidc-provider-list {
   list-style: none;

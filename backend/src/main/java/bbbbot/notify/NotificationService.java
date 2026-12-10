@@ -253,8 +253,10 @@ public class NotificationService {
     public TestResult sendTest(String to, boolean english) {
         if (to == null || to.isBlank()) {
             return new TestResult(false, english
-                    ? "Your account has no email address - the test email cannot be sent."
-                    : "Ihr Konto hat keine E-Mail-Adresse - die Testmail kann nicht verschickt werden.");
+                    ? "Your account has no email address - enter a recipient next to the test button,"
+                            + " or add your address under Admin > Users."
+                    : "Ihr Konto hat keine E-Mail-Adresse - tragen Sie neben dem Test-Knopf einen Empfänger ein"
+                            + " oder hinterlegen Sie Ihre Adresse unter Admin > Benutzer.");
         }
         Mail mail = english
                 ? new Mail(to.trim(), "Meeting Recorder: test email",

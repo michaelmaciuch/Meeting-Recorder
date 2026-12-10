@@ -1315,6 +1315,8 @@ export const en: typeof de = {
     testConnection: 'Test connection',
     testing: 'Testing…',
     testAfterSave: 'Please save before testing.',
+    testMailTo: 'Send test email to',
+    testMailToPlaceholder: 'name@example.com',
     groupWhisper: 'Speech recognition (Whisper)',
     groupWhisperNote:
       'provider "local" uses the Whisper server on the intranet (setting url). provider "openai" uses an OpenAI-compatible cloud API (settings openaiUrl, openaiApiKey, openaiModel) – e.g. OpenAI or Groq. Caution: with cloud APIs the audio data leaves your own network. Speaker recognition (diarize) needs WhisperX locally and a diarisation model in the cloud (openaiDiarizeModel, gpt-4o-transcribe-diarize at OpenAI). provider "aws-transcribe" uses Amazon Transcribe (awsRegion, awsBucket, awsMaxSpeakers, awsVocabulary): the whole recording goes in one job, so speakers stay the same across all segments; signs in via the AWS role, no key. provider "elevenlabs" uses ElevenLabs Scribe (elevenlabsApiKey, elevenlabsModel – default scribe_v3): also the whole recording in one request, technical terms optionally from the shared glossary.',
@@ -1433,6 +1435,9 @@ export const en: typeof de = {
     usersTypeSso: 'SSO ({{provider}})',
     usersMustChange: 'password change pending',
     usersResetPassword: 'Reset password',
+    usersEmailEdit: 'Change email',
+    usersEmailSave: 'Save',
+    usersEmailSsoHint: 'If sign-in provides an address, it overwrites this value.',
     usersResetSubmit: 'Set',
     usersResetDone: 'New password for “{{username}}” (must be changed at the next login):',
     usersStatus: 'Status',

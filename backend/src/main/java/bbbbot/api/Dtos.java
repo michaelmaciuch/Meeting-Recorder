@@ -731,6 +731,12 @@ public final class Dtos {
 
     public record SetAdminRequest(boolean admin) {}
 
+    /** E-Mail-Adresse eines Kontos setzen; leer oder null entfernt sie. */
+    public record SetEmailRequest(String email) {}
+
+    /** Empfaenger der Testmail; leer = Adresse des angemeldeten Admins. */
+    public record TestMailRequest(String to) {}
+
     public record BotSessionHistoryView(UUID id, String meetingUrl, String roomName, String botName,
                                         String status, Instant createdAt, Instant endedAt, String lastError) {
         public static BotSessionHistoryView of(BotSession s) {
