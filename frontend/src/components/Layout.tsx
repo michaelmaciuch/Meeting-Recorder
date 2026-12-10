@@ -5,6 +5,7 @@ import { loggedOut, saveLanguage } from '../store/authSlice';
 import { LANGUAGES, useI18n } from '../i18n';
 import type { Language } from '../i18n';
 import AboutDialog, { APP_VERSION } from './AboutDialog';
+import Icon from './Icon';
 
 /** Zuletzt im Info-Dialog gesehene Version – bis dahin trägt der Knopf einen Punkt. */
 const SEEN_VERSION_KEY = 'bbb_about_seen_version';
@@ -62,11 +63,12 @@ export default function Layout() {
             <span className="app-user-name">{user?.displayName}</span>
             <button
               type="button"
-              className="btn btn-ghost btn-sm about-button"
+              className="btn btn-ghost btn-sm btn-icon about-button"
               onClick={openAbout}
               title={t('about.buttonTitle')}
+              aria-label={t('about.buttonTitle')}
             >
-              {t('about.button')}
+              <Icon name="info" />
               {hasNews && <span className="about-news-dot" aria-hidden="true" />}
             </button>
             <select
@@ -90,8 +92,14 @@ export default function Layout() {
             >
               {t('app.account')}
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
-              {t('app.logout')}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-icon"
+              onClick={handleLogout}
+              title={t('app.logout')}
+              aria-label={t('app.logout')}
+            >
+              <Icon name="logout" />
             </button>
           </div>
         </div>

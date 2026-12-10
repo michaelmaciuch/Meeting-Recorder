@@ -56,7 +56,6 @@ export const en: typeof de = {
   },
 
   about: {
-    button: 'Info',
     buttonTitle: 'About Meeting Recorder and changes',
     title: 'About Meeting Recorder',
     tabAbout: 'About',

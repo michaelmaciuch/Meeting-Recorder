@@ -265,6 +265,15 @@ p {
   font-size: 0.82rem;
 }
 
+.btn-icon {
+  padding: 0.3rem 0.45rem;
+}
+
+.btn-icon .icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+
 .btn-block {
   width: 100%;
 }

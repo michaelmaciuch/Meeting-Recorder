@@ -21,7 +21,11 @@ export type IconName =
   | 'play'
   | 'stop'
   | 'link'
-  | 'tag';
+  | 'tag'
+  | 'info'
+  | 'logout'
+  | 'screen'
+  | 'upload';
 
 const PATHS: Record<IconName, JSX.Element> = {
   // Drei verbundene Punkte – das verbreitete Teilen-Symbol
@@ -88,6 +92,38 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M3 12V4h8l10 10-8 8L3 12z" />
       <circle cx="7.5" cy="8.5" r="1.2" />
+    </>
+  ),
+  // Kreis mit „i“ – Info-Dialog
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 7.5h.01" />
+    </>
+  ),
+  // Pfeil aus dem Rahmen heraus – Abmelden
+  logout: (
+    <>
+      <path d="M9 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4" />
+      <path d="M16 16l4-4-4-4" />
+      <path d="M20 12H10" />
+    </>
+  ),
+  // Monitor mit Aufnahmepunkt – Bildschirm aufnehmen
+  screen: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M8 20h8M12 16v4" />
+      <circle cx="12" cy="10" r="2" fill="currentColor" />
+    </>
+  ),
+  // Pfeil nach oben auf eine Ablage – Datei hochladen
+  upload: (
+    <>
+      <path d="M12 15V4" />
+      <path d="M7 9l5-5 5 5" />
+      <path d="M4 19h16" />
     </>
   ),
 };

@@ -58,7 +58,6 @@ export const de = {
   },
 
   about: {
-    button: 'Info',
     buttonTitle: 'Über den Meeting Recorder und Änderungen',
     title: 'Über den Meeting Recorder',
     tabAbout: 'Über',

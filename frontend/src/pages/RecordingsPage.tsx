@@ -191,6 +191,7 @@ export default function RecordingsPage() {
             setShowCapture(true);
           }}
         >
+          <Icon name="screen" />
           {t('recordings.captureButton')}
         </button>
         <button
@@ -201,6 +202,7 @@ export default function RecordingsPage() {
             setShowUpload(true);
           }}
         >
+          <Icon name="upload" />
           {t('recordings.uploadButton')}
         </button>
         {cleanupCandidates > 0 && (
