@@ -5,6 +5,11 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## 1.7.4 – 2026-12-10
+
+### Improved
+- **Clearer bot greeting in the chat:** The recording notice now points to `!rec help` for the list of all commands instead of `!rec delete`. The link to end the recording without a chat message stays. A notice you customised yourself is kept.
+
 ## 1.7.3 – 2026-12-10
 
 ### Fixed

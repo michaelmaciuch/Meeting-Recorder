@@ -6,6 +6,11 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## 1.7.4 – 10.12.2026
+
+### Verbessert
+- **Klarere Begrüßung des Bots im Chat:** Der Aufnahme-Hinweis nennt jetzt `!rec help` für die Übersicht aller Befehle statt `!rec delete`. Der Link zum Beenden ohne Chat-Nachricht bleibt. Wer den Hinweis selbst angepasst hat, behält seinen Text.
+
 ## 1.7.3 – 10.12.2026
 
 ### Behoben
