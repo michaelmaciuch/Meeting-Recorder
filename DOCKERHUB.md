@@ -200,15 +200,10 @@ volumes:
 
 ## Switching from `posiuke/bbb-recorder`
 
-Up to version 3.x the image was published as `posiuke/bbb-recorder`. That
-repository is no longer maintained. To switch:
-
-1. Change the image to `posiuke/meeting-recorder:latest` (or a version tag such as `1.0.0`).
-2. If you use the BigBlueButton bots, add `BBB_ON: "true"` to the app's
-   environment — the integration is now off by default.
-3. `docker compose pull && docker compose up -d`
-
-Database, volumes and settings are taken over unchanged; no migration is needed.
+Until 3.x the image was `posiuke/bbb-recorder` (no longer maintained). Switch the
+image to `posiuke/meeting-recorder`, add `BBB_ON: "true"` if you use the bots, then
+`docker compose pull && docker compose up -d`. Data and settings carry over; no
+migration needed.
 
 ## First sign-in
 
@@ -344,40 +339,25 @@ leave your own network as well. They do not appear in a share view.
 
 ## Adjusting the analysis per recording
 
-On the recording detail page the owner can use **"Customise analysis"** to set
-their own analysis prompt (with templates for talks, interviews and voice notes),
-a maximum length and the summary language — handy for uploaded files that are not
-meetings. The **language of the recording** for speech recognition (including
-"detect automatically") lives there too; it can also be picked in the upload
-dialog, in the bot form and when starting a screen recording, because a wrong
-language hint damages the transcript from the very beginning. The settings take
-effect on the next analysis ("Analyse now", "Analyse again" or "Recreate
-transcript"). The administrator's default can be pulled into the field with
-**"Load default"** and edited there, instead of having to replace it entirely.
+On the recording page, **"Customise analysis"** sets the owner's own prompt (with
+templates for talks, interviews and voice notes), maximum length and summary
+language. The **language of the recording** for speech recognition (or "detect
+automatically") is set there too, and also in the upload dialog, the bot form and
+the screen recording start, because a wrong hint damages the transcript. Changes
+apply on the next analysis; **"Load default"** pulls in the admin's prompt for
+editing.
 
 Model and temperature can be overridden **per template and per recording**
-(`llm.model`/`llm.temperature` remain the default). That makes it possible to
-compare two models on the same recording: switch, "Analyse again", read both
-versions side by side.
+(`llm.model`/`llm.temperature` stay the default), e.g. to compare two models.
 
-A repeated analysis **does not replace the summary**; it adds another **version**
-next to it — labelled with template, model and timestamp, along with the prompt
-it was created from. In the **Summary** tab you can switch between versions;
-exactly one is the current one and is used in the download, the API, the share
-view and `summary.md`. An older version can be brought back with **"Make
-current"**, and older ones can be deleted individually. Nothing is cleaned up
-automatically — hand-edited versions stay.
+A repeated analysis adds a new **version** of the summary (labelled with template,
+model, time and prompt) instead of replacing it. Exactly one version is current and
+used in downloads, the API, the share view and `summary.md`; older ones can be
+made current again or deleted. Nothing is cleaned up automatically.
 
-Summary and smoothed transcript are rendered as GitHub Markdown — tables and task
-lists appear as such. Code blocks with the language `mermaid` are drawn as a
-diagram; you can ask for that in the analysis prompt ("… additionally as a
-Mermaid flowchart").
-
-Both can be **downloaded**: the transcript in the transcript tab (always the
-version currently shown — corrected or original), the summary via the button in
-the recording header. Besides Markdown there is a **Word version** (`.doc`) of
-each, which Word and LibreOffice open directly and from which DOCX or PDF can be
-saved.
+Summary and transcript are rendered as GitHub Markdown; `mermaid` code blocks are
+drawn as diagrams. Both can be **downloaded** as Markdown or as a **Word version**
+(`.doc`).
 
 ## Queue overview for admins
 
