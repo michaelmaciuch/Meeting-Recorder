@@ -298,6 +298,9 @@ const KEY_HELP: Record<string, TranslationKey> = {
   'capture.staleMinutes': 'admin.keyHelp.captureStaleMinutes',
   'sharing.publicLinks': 'admin.keyHelp.sharingPublicLinks',
   'bot.warnMessage': 'admin.keyHelp.botWarnMessage',
+  'bot.chatCommandPrefix': 'admin.keyHelp.botChatCommandPrefix',
+  'bot.chatStartCommand': 'admin.keyHelp.botChatStartCommand',
+  'bot.chatStopCommand': 'admin.keyHelp.botChatStopCommand',
   'bot.anonymousStopEnabled': 'admin.keyHelp.botAnonymousStopEnabled',
   'bot.publicUrl': 'admin.keyHelp.botPublicUrl',
 };

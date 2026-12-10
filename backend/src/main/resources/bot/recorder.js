@@ -125,6 +125,26 @@
     segTimer = window.setInterval(rotate, segmentMs);
   }
 
+  // Pause (Chat-Menue "!rec pause"): MediaRecorder haelt an, es entstehen keine
+  // Chunks. Die Segment-Rotation ueberspringt pausierte Recorder (rotate prueft
+  // state === 'recording'). Rueckgabe: neuer Zustand des Recorders.
+  window.__BBB_RECORDER_PAUSE__ = () => {
+    if (stopped) return 'inactive';
+    if (recorder.state === 'recording') {
+      // Restdaten vor der Pause noch abliefern, damit der Ton bis zur Pause vollstaendig ist.
+      try { recorder.requestData(); } catch {}
+      try { recorder.pause(); } catch {}
+    }
+    return recorder.state;
+  };
+  window.__BBB_RECORDER_RESUME__ = () => {
+    if (stopped) return 'inactive';
+    if (recorder.state === 'paused') {
+      try { recorder.resume(); } catch {}
+    }
+    return recorder.state;
+  };
+
   window.__BBB_RECORDER_STOP__ = async () => {
     if (stopped) return;
     stopped = true;
@@ -132,6 +152,8 @@
     window.clearInterval(pollId);
     window.clearInterval(levelId);
     delete window.__BBB_RECORDER_LEVELS__;
+    delete window.__BBB_RECORDER_PAUSE__;
+    delete window.__BBB_RECORDER_RESUME__;
 
     if (recorder.state !== 'inactive') {
       await new Promise(res => {

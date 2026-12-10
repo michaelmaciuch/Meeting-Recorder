@@ -129,6 +129,8 @@ public class SettingsService {
     public static final String BOT_CHAT_START_COMMAND = "bot.chatStartCommand";
     public static final String BOT_CHAT_STOP_COMMAND = "bot.chatStopCommand";
     public static final String BOT_SEND_CHAT_WARNING = "bot.sendChatWarning";
+    /** Praefix des Chat-Menues ("!rec pause", "!rec help", ...). */
+    public static final String BOT_CHAT_COMMAND_PREFIX = "bot.chatCommandPrefix";
     public static final String BOT_WARN_MESSAGE = "bot.warnMessage";
     public static final String BOT_RECORD_MIN_OTHERS = "bot.recordMinOthers";
     public static final String BOT_CHECK_INTERVAL_MS = "bot.checkIntervalMs";
@@ -298,8 +300,8 @@ public class SettingsService {
         - ist ein Satz bereits korrekt, gib ihn unveraendert zurueck""";
 
     private static final String DEFAULT_WARN_MESSAGE =
-        "Automatische Audioaufzeichnung wurde gestartet. Wenn Sie die Aufzeichnung verhindern moechten, "
-        + "schreiben Sie folgendes in den Chat: ${STOP}";
+        "Diese Sitzung wird aufgezeichnet. Steuerung über den Chat: ${PAUSE} pausiert, "
+        + "${DELETE} löscht die Aufnahme (mit Rückfrage), ${HELP} zeigt alle Befehle.";
 
 
     private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
@@ -389,6 +391,7 @@ public class SettingsService {
 
         DEFAULTS.put(BOT_CHAT_START_COMMAND, "STARTRECORDING");
         DEFAULTS.put(BOT_CHAT_STOP_COMMAND, "STOPRECORDING");
+        DEFAULTS.put(BOT_CHAT_COMMAND_PREFIX, "!rec");
         DEFAULTS.put(BOT_SEND_CHAT_WARNING, "true");
         DEFAULTS.put(BOT_WARN_MESSAGE, DEFAULT_WARN_MESSAGE);
         DEFAULTS.put(BOT_RECORD_MIN_OTHERS, "1");

@@ -549,6 +549,17 @@ curl -s -H "X-API-Key: $KEY" -F file=@besprechung.mp4 \\
         },
         {
           method: 'POST',
+          path: '/api/bots/{sessionId}/recording/pause',
+          summary:
+            'Laufende Aufnahme pausieren (wie „!rec pause“ im Chat). Bis zum Fortsetzen wird nichts aufgezeichnet; der Bot meldet es im Chat. Im Feld paused der Bot-Liste sichtbar.',
+        },
+        {
+          method: 'POST',
+          path: '/api/bots/{sessionId}/recording/resume',
+          summary: 'Pausierte Aufnahme fortsetzen.',
+        },
+        {
+          method: 'POST',
           path: '/api/bots/{sessionId}/recording/stop',
           summary: 'Aufnahme beenden. Mit ?discard=true wird sie verworfen statt ausgewertet.',
           example: `curl -s -X POST -H "X-API-Key: $KEY" \\

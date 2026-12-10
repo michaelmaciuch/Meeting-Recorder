@@ -171,6 +171,7 @@ export const de = {
     STARTING: 'Startet',
     JOINED: 'Beigetreten',
     RECORDING: 'Aufnahme läuft',
+    PAUSED: 'Pausiert',
     RECONNECTING: 'Verbindet neu',
     STOPPED: 'Beendet',
     FAILED: 'Fehlgeschlagen',
@@ -231,6 +232,8 @@ export const de = {
     manualRecordShort: 'Aufnahme manuell',
     startRecording: 'Aufnahme starten',
     stopRecording: 'Aufnahme beenden',
+    pauseRecording: 'Pausieren',
+    resumeRecording: 'Fortsetzen',
     discard: 'Verwerfen',
     stopBot: 'Bot stoppen',
     startRecordingHint:
@@ -239,6 +242,10 @@ export const de = {
       'Beendet die Aufnahme und speichert sie – sie erscheint unter „Aufnahmen" und wird – bei aktivierter KI-Analyse – ausgewertet. Der Bot bleibt im Raum und nimmt erst wieder auf, wenn Sie „Aufnahme starten" drücken.',
     discardHint:
       'Beendet die Aufnahme und löscht sie unwiderruflich – es wird nichts gespeichert. Der Bot bleibt im Raum.',
+    pauseRecordingHint:
+      'Hält die Aufnahme an – bis zum Fortsetzen wird nichts aufgezeichnet, die Aufnahme bleibt aber eine. Der Bot meldet es im Chat. Teilnehmer können dasselbe mit „!rec pause“ im Chat.',
+    resumeRecordingHint:
+      'Setzt die pausierte Aufnahme fort. Der Bot meldet es im Chat.',
     stopBotHint:
       'Der Bot verlässt den Raum. Eine laufende Aufnahme wird dabei ebenfalls gespeichert (wie bei „Aufnahme beenden").',
     extend: 'Verlängern',
@@ -1551,7 +1558,13 @@ export const de = {
       speakersBbbActivity:
         'Der Bot protokolliert während der Aufnahme die Sprechanzeige von BBB (wer gerade spricht). Das ist bei Bot-Aufnahmen die zuverlässigste Quelle für Namen.',
       botWarnMessage:
-        'Hinweis, den der Bot beim Aufnahmestart in den Chat schreibt. Platzhalter: ${STOP} (Befehl zum Verwerfen), ${START} (Befehl zum Starten), ${STOP_URL} (anonymer Stopp-Link, falls eingeschaltet). Fehlt ${STOP_URL}, hängt der Bot den Link als eigenen Satz an.',
+        'Hinweis, den der Bot beim Aufnahmestart in den Chat schreibt. Platzhalter für die Chat-Befehle: ${PAUSE}, ${RESUME}, ${DELETE} (Löschen mit Rückfrage; ${STOP} meint dasselbe), ${START}, ${HELP} – sowie ${STOP_URL} (anonymer Stopp-Link, falls eingeschaltet). Fehlt ${STOP_URL}, hängt der Bot den Link als eigenen Satz an.',
+      botChatCommandPrefix:
+        'Womit Chat-Befehle an den Bot beginnen, z. B. „!rec“ → „!rec pause“, „!rec delete“, „!rec help“. Ein Wort ohne Leerzeichen; leer = „!rec“. Befehle wirken nur, wenn die Nachricht damit anfängt.',
+      botChatStartCommand:
+        'Früheres Schlüsselwort zum Starten einer Aufnahme (wirkt wie „!rec start“). Leer = abgeschaltet.',
+      botChatStopCommand:
+        'Früheres Schlüsselwort zum Verwerfen. Löscht nicht mehr sofort, sondern fragt wie „!rec delete“ erst nach (Bestätigung mit „!rec ja“). Leer = abgeschaltet.',
       botAnonymousStopEnabled:
         'Anonymer Stopp-Link: Der Bot hängt an seinen Aufnahme-Hinweis einen einmaligen Link. Darüber kann ein Teilnehmer die Aufnahme verwerfen und den Bot aus dem Raum schicken, ohne sich im Chat zu erkennen zu geben. Die Adresse des Links ergibt sich automatisch – wie bei Freigabe-Links – aus der Adresse, unter der der Bot gestartet bzw. die Vorlage gespeichert wurde. Braucht bot.sendChatWarning = true.',
       botPublicUrl:

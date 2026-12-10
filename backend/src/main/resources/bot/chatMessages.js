@@ -1,5 +1,6 @@
 // Liest alle Chat-Nachrichten in DOM-Reihenfolge (aeltestes zuerst) als
-// Objekte { own, time, text }. Parameter: Liste der Texte, die der Bot selbst
+// Objekte { id, own, time, text }. id = data-chat-message-id (leer, falls BBB
+// keine liefert) - daran erkennt das Chat-Menue, welche Nachricht neu ist. Parameter: Liste der Texte, die der Bot selbst
 // gesendet hat (whitespace-normalisiert).
 //
 // BBB-DOM (3.x): Nachricht = data-test="chatMessageItem", Text =
@@ -59,7 +60,8 @@
       const own = editButtons
         ? !!m.querySelector('[data-test="editMessageButton"]')
         : sent.has(norm(text));
-      out.push({ own, time, text });
+      const id = m.getAttribute('data-chat-message-id') || '';
+      out.push({ id, own, time, text });
     } catch (e) { /* einzelne kaputte Nachricht ueberspringen */ }
   }
   return out;

@@ -153,6 +153,8 @@ export interface BotView {
   recordVideo: boolean;
   aiAnalysis: boolean;
   recordingId: string | null;
+  /** Laufende Aufnahme pausiert (Chat „!rec pause“ oder Weboberfläche) */
+  paused: boolean;
   participants: number;
   audioTracks: number;
   lastError: string | null;

@@ -9,7 +9,7 @@ class StopLinkTest {
 
     private static BotConfig config(String warnMessage, boolean enabled, String publicUrl) {
         return new BotConfig("STARTRECORDING", "STOPRECORDING", true, warnMessage, 1, 5000,
-                true, 3, 1000, 2.0, 10, 1000, enabled, publicUrl, false);
+                true, 3, 1000, 2.0, 10, 1000, enabled, publicUrl, false, "!rec", false);
     }
 
     @Test
@@ -42,7 +42,7 @@ class StopLinkTest {
     void linkErsetztDenPlatzhalter() {
         BotConfig c = config("Aufnahme laeuft. ${STOP} oder anonym: ${STOP_URL}", true, "https://rec.intern");
         assertThat(c.buildWarnMessage("RECabc", "https://rec.intern/stop/T"))
-                .isEqualTo("Aufnahme laeuft. STOPRECORDING oder anonym: https://rec.intern/stop/T [RECabc]");
+                .isEqualTo("Aufnahme laeuft. !rec delete oder anonym: https://rec.intern/stop/T [RECabc]");
     }
 
     /** Eine frueher angepasste Meldung ohne Platzhalter verliert den Link nicht. */
@@ -50,7 +50,7 @@ class StopLinkTest {
     void ohnePlatzhalterWirdDerLinkAngehaengt() {
         BotConfig c = config("Aufnahme laeuft. Verhindern mit ${STOP}", true, "https://rec.intern");
         assertThat(c.buildWarnMessage("RECabc", "https://rec.intern/stop/T"))
-                .isEqualTo("Aufnahme laeuft. Verhindern mit STOPRECORDING"
+                .isEqualTo("Aufnahme laeuft. Verhindern mit !rec delete"
                         + " Ohne Chat-Nachricht beenden und verwerfen: https://rec.intern/stop/T [RECabc]");
     }
 
@@ -58,7 +58,7 @@ class StopLinkTest {
     void ohneLinkVerschwindetDerPlatzhalter() {
         BotConfig c = config("Aufnahme laeuft. ${STOP_URL} Verhindern mit ${STOP}", false, "");
         assertThat(c.buildWarnMessage("RECabc", null))
-                .isEqualTo("Aufnahme laeuft. Verhindern mit STOPRECORDING [RECabc]");
+                .isEqualTo("Aufnahme laeuft. Verhindern mit !rec delete [RECabc]");
         // Mehrzeilige Meldungen ohne Platzhalter bleiben unangetastet.
         assertThat(config("Zeile 1\nZeile 2", false, "").buildWarnMessage("RECabc"))
                 .isEqualTo("Zeile 1\nZeile 2 [RECabc]");

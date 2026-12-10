@@ -22,8 +22,15 @@ public record BotConfig(
         boolean anonymousStopEnabled,
         String publicUrl,
         // Sprechanzeige von BBB mitprotokollieren (Namensvorschlaege fuer Sprecher)
-        boolean trackSpeakers
+        boolean trackSpeakers,
+        // Praefix des Chat-Menues, z.B. "!rec" (siehe ChatCommand)
+        String chatCommandPrefix,
+        // Antworten im Chat auf Englisch (Kontosprache des Bot-Besitzers)
+        boolean chatEnglish
 ) {
+    /** Standard-Praefix des Chat-Menues. */
+    public static final String DEFAULT_CHAT_PREFIX = "!rec";
+
     public static BotConfig fromSettings(SettingsService settings) {
         return new BotConfig(
                 settings.get(SettingsService.BOT_CHAT_START_COMMAND),
@@ -41,7 +48,9 @@ public record BotConfig(
                 settings.getBool(SettingsService.BOT_ANONYMOUS_STOP_ENABLED),
                 settings.get(SettingsService.BOT_PUBLIC_URL),
                 settings.getBool(SettingsService.SPEAKERS_BBB_ACTIVITY)
-                        && settings.getBool(SettingsService.SPEAKERS_NAME_SUGGESTIONS)
+                        && settings.getBool(SettingsService.SPEAKERS_NAME_SUGGESTIONS),
+                settings.get(SettingsService.BOT_CHAT_COMMAND_PREFIX),
+                false
         );
     }
 
@@ -57,7 +66,27 @@ public record BotConfig(
         return new BotConfig(chatStartCommand, chatStopCommand, sendChatWarning, warnMessage,
                 recordMinOthers, checkIntervalMs, autoReconnect, reconnectMaxAttempts,
                 reconnectBackoffBaseMs, reconnectBackoffFactor, segmentMinutes, minAudioBytes,
-                anonymousStopEnabled, appOrigin, trackSpeakers);
+                anonymousStopEnabled, appOrigin, trackSpeakers, chatCommandPrefix, chatEnglish);
+    }
+
+    /** Antworten im Chat in der Kontosprache des Besitzers ("en..." = Englisch, sonst Deutsch). */
+    public BotConfig withChatLanguage(String language) {
+        boolean english = language != null && language.toLowerCase(java.util.Locale.ROOT).startsWith("en");
+        return new BotConfig(chatStartCommand, chatStopCommand, sendChatWarning, warnMessage,
+                recordMinOthers, checkIntervalMs, autoReconnect, reconnectMaxAttempts,
+                reconnectBackoffBaseMs, reconnectBackoffFactor, segmentMinutes, minAudioBytes,
+                anonymousStopEnabled, publicUrl, trackSpeakers, chatCommandPrefix, english);
+    }
+
+    /** Praefix des Chat-Menues; leer/ungueltig = Standard "!rec". */
+    public String chatPrefix() {
+        String p = chatCommandPrefix == null ? "" : chatCommandPrefix.strip();
+        return p.isEmpty() || p.chars().anyMatch(Character::isWhitespace) ? DEFAULT_CHAT_PREFIX : p;
+    }
+
+    /** Texte des Chat-Menues in der passenden Sprache. */
+    public ChatMenuTexts chatTexts() {
+        return new ChatMenuTexts(chatPrefix(), chatEnglish);
     }
 
     /** Platzhalter fuer den anonymen Stopp-Link in der Warnmeldung. */
@@ -78,7 +107,7 @@ public record BotConfig(
     }
 
     /**
-     * Warnmeldung mit eingesetztem Stop-Befehl, optionalem Stopp-Link und
+     * Warnmeldung mit eingesetzten Chat-Befehlen, optionalem Stopp-Link und
      * angehaengtem Session-Marker.
      *
      * <p>Der Link landet an der Stelle von {@code ${STOP_URL}}. Fehlt der
@@ -87,10 +116,18 @@ public record BotConfig(
      * Ohne Link verschwindet der Platzhalter.
      */
     public String buildWarnMessage(String marker, String stopUrl) {
+        // ${STOP} meinte frueher das Schluesselwort STOPRECORDING, das sofort
+        // verwarf. Heute fuehrt es zum Menue-Befehl "Loeschen" (mit Rueckfrage) -
+        // so stimmt auch eine frueher angepasste Meldung weiter.
+        ChatMenuTexts texts = chatTexts();
         String msg = warnMessage
-                .replace("${STOP}", chatStopCommand)
-                .replace("${CHAT_STOP_MESSAGE}", chatStopCommand)
-                .replace("${START}", chatStartCommand);
+                .replace("${STOP}", texts.cmd("delete"))
+                .replace("${CHAT_STOP_MESSAGE}", texts.cmd("delete"))
+                .replace("${DELETE}", texts.cmd("delete"))
+                .replace("${START}", texts.cmd("start"))
+                .replace("${PAUSE}", texts.cmd("pause"))
+                .replace("${RESUME}", texts.cmd("resume"))
+                .replace("${HELP}", texts.cmd("help"));
         if (stopUrl == null) {
             if (msg.contains(STOP_URL_PLACEHOLDER)) {
                 msg = msg.replace(STOP_URL_PLACEHOLDER, "").replaceAll(" {2,}", " ").trim();

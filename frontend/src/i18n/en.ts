@@ -169,6 +169,7 @@ export const en: typeof de = {
     STARTING: 'Starting',
     JOINED: 'Joined',
     RECORDING: 'Recording',
+    PAUSED: 'Paused',
     RECONNECTING: 'Reconnecting',
     STOPPED: 'Stopped',
     FAILED: 'Failed',
@@ -227,6 +228,8 @@ export const en: typeof de = {
     manualRecordShort: 'Record manually',
     startRecording: 'Start recording',
     stopRecording: 'Stop recording',
+    pauseRecording: 'Pause',
+    resumeRecording: 'Resume',
     discard: 'Discard',
     stopBot: 'Stop bot',
     startRecordingHint:
@@ -235,6 +238,10 @@ export const en: typeof de = {
       'Stops the recording and saves it – it appears under "Recordings" and is analysed if AI analysis is enabled. The bot stays in the room and only records again when you press "Start recording".',
     discardHint:
       'Stops the recording and deletes it irrevocably – nothing is saved. The bot stays in the room.',
+    pauseRecordingHint:
+      'Pauses the recording – nothing is recorded until you resume, but it stays one recording. The bot announces it in the chat. Participants can do the same with "!rec pause" in the chat.',
+    resumeRecordingHint:
+      'Resumes the paused recording. The bot announces it in the chat.',
     stopBotHint:
       'The bot leaves the room. A running recording is saved as well (same as "Stop recording").',
     extend: 'Extend',
@@ -1521,7 +1528,13 @@ export const en: typeof de = {
       speakersBbbActivity:
         'During recording the bot logs the BBB talking indicator (who is speaking). For bot recordings this is the most reliable source for names.',
       botWarnMessage:
-        'Notice the bot posts to the chat when a recording starts. Placeholders: ${STOP} (command to discard), ${START} (command to start), ${STOP_URL} (anonymous stop link, if enabled). Without ${STOP_URL} the bot appends the link as a separate sentence.',
+        'Notice the bot posts to the chat when a recording starts. Placeholders for the chat commands: ${PAUSE}, ${RESUME}, ${DELETE} (delete with confirmation; ${STOP} means the same), ${START}, ${HELP} – plus ${STOP_URL} (anonymous stop link, if enabled). Without ${STOP_URL} the bot appends the link as a separate sentence.',
+      botChatCommandPrefix:
+        'What chat commands to the bot start with, e.g. "!rec" → "!rec pause", "!rec delete", "!rec help". One word without spaces; empty = "!rec". Commands only work when the message starts with it.',
+      botChatStartCommand:
+        'Former keyword to start a recording (works like "!rec start"). Empty = disabled.',
+      botChatStopCommand:
+        'Former keyword to discard. It no longer deletes right away but asks first, like "!rec delete" (confirm with "!rec yes"). Empty = disabled.',
       botAnonymousStopEnabled:
         'Anonymous stop link: the bot adds a one-time link to its recording notice. Through it, a participant can discard the recording and send the bot out of the room without revealing themselves in the chat. The link address is derived automatically – like share links – from the address at which the bot was started or its template was saved. Requires bot.sendChatWarning = true.',
       botPublicUrl:

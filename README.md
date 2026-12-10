@@ -32,8 +32,8 @@ eingeschalteter BigBlueButton-Anbindung (`BBB_ON=true`).
   der Nextcloud-BBB-Integration, für die es keinen API-Zugang gibt. Audio
   wird im Browser per WebAudio + MediaRecorder gemischt und segmentweise ins Backend gestreamt.
 - **Steuerung**: über das Frontend (Raum-URL eingeben, Aufnahme
-  starten/stoppen) und weiterhin per Chat-Befehl im Meeting
-  (`STARTRECORDING`/`STOPRECORDING`, Zwei-Marker-System gegen Selbst-Trigger).
+  starten/pausieren/stoppen) und per **Chat-Menü** im Meeting (`!rec pause`,
+  `!rec delete`, `!rec help` …, siehe [Chat-Menü](#chat-menü)).
   Eigene Nachrichten des Bots wertet er nie als Befehl aus, und sie landen nicht
   im Chat-Protokoll der Aufnahme.
 - **Anonymer Stopp-Link** (Admin-Schalter `bot.anonymousStopEnabled`, Standard
@@ -419,6 +419,60 @@ Das Frontend fragt den Schalter über `GET /api/public/features`
 Bot-Vorlagen und Bot-Aufnahmen erhalten — die Aufnahmen sind weiter
 abspielbar und auswertbar; nur neue Bots lassen sich nicht mehr starten.
 
+## Chat-Menü
+
+Teilnehmer steuern die Aufnahme über Befehle im öffentlichen BBB-Chat. Ein
+Befehl ist eine Nachricht, die mit dem Präfix beginnt (Standard `!rec`,
+einstellbar über `bot.chatCommandPrefix`):
+
+| Befehl | Wirkung |
+|---|---|
+| `!rec pause` | Aufnahme pausieren – bis zum Fortsetzen wird nichts aufgezeichnet |
+| `!rec resume` (`weiter`, `fortsetzen`) | pausierte Aufnahme fortsetzen |
+| `!rec stop` (`stopp`, `beenden`) | Aufnahme beenden und behalten (wird ausgewertet) |
+| `!rec start` | neue Aufnahme starten (setzt auch eine Pause fort) |
+| `!rec delete` (`löschen`, `verwerfen`) | Aufnahme löschen – **mit Rückfrage** |
+| `!rec ja` / `!rec nein` (`yes`/`no`) | Löschen bestätigen bzw. abbrechen |
+| `!rec status` | aktuellen Stand anzeigen (läuft/pausiert, Dauer) |
+| `!rec help` (`hilfe`, nur `!rec`) | alle Befehle anzeigen |
+
+Der Bot bestätigt jeden Befehl im Chat, auf Deutsch oder Englisch je nach
+Sprache des Bot-Besitzers. Die Befehle versteht er immer in beiden Sprachen,
+Groß-/Kleinschreibung und `ö`/`oe` sind egal.
+
+**Löschen mit Rückfrage**: `!rec delete` pausiert die Aufnahme sofort, damit
+während der Rückfrage nichts mehr aufgezeichnet wird, und wartet 60 Sekunden auf
+`!rec ja`. Mit `!rec nein` läuft eine vorher laufende Aufnahme weiter. Kommt
+keine Antwort, bleibt die Aufnahme pausiert. Der Bot kann nicht sehen, wer
+eine Nachricht geschrieben hat, deshalb darf jeder Teilnehmer bestätigen.
+
+Zuverlässigkeit:
+
+- **Genau einmal**: Der Bot merkt sich jede Nachricht an ihrer BBB-ID und führt
+  einen Befehl nur einmal aus. Was beim Beitritt (oder nach einem Reconnect)
+  schon im Chat steht, führt er nicht nachträglich aus.
+- **Nur am Nachrichtenanfang**: „mit !rec pause kann man pausieren“ löst nichts
+  aus, ebenso wenig die Hilfe-Ausgabe des Bots selbst. Ein unbekannter
+  Unterbefehl (`!rec pausse`) wird mit einem Hinweis auf `!rec help` beantwortet.
+- **Pause im Video**: Playwright filmt durchgehend. Beim Muxen werden die
+  Pausen herausgeschnitten, Bild und Ton bleiben synchron. Die Sprechanzeige
+  (Namensvorschläge) wird ebenfalls auf die Zeit der Tonspur umgerechnet.
+- **Reconnect während einer Pause**: Die Aufnahme wird wie bisher gesichert,
+  der Bot startet danach aber nicht von selbst neu.
+- Menü-Befehle landen nicht im Chat-Protokoll der Aufnahme.
+- Die früheren Schlüsselwörter `bot.chatStartCommand`/`bot.chatStopCommand`
+  (`STARTRECORDING`/`STOPRECORDING`) gelten weiter. `STOPRECORDING` verwirft
+  aber nicht mehr sofort, sondern führt wie `!rec delete` zur Rückfrage. Leer
+  lassen schaltet sie ab.
+
+Im Aufnahme-Hinweis (`bot.warnMessage`) stehen die Platzhalter `${PAUSE}`,
+`${RESUME}`, `${DELETE}`, `${START}` und `${HELP}` zur Verfügung. `${STOP}`
+aus früher angepassten Meldungen zeigt jetzt auf `!rec delete`.
+
+Auf der Bots-Seite gibt es dazu die Knöpfe „Pausieren“/„Fortsetzen“
+(`POST /api/bots/{sessionId}/recording/pause` bzw. `/resume`). Der Bot meldet
+das auch im Chat.
+
 ## Bot-Vorlagen
 
 Wer denselben Meetingraum regelmäßig aufzeichnet, soll ihn nicht jedes Mal neu
@@ -517,7 +571,7 @@ regulär abgeschlossen und ausgewertet.
 
 ## Anonymer Stopp-Link
 
-Wer eine Aufnahme nicht möchte, muss dafür bisher `STOPRECORDING` in den Chat
+Wer eine Aufnahme nicht möchte, muss dafür sonst `!rec delete` in den Chat
 schreiben – vor allen anderen. Mit dem Stopp-Link geht das unauffällig:
 
 1. Beim Aufnahmestart hängt der Bot an seinen Hinweis einen Link

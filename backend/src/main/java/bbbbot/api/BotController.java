@@ -168,6 +168,19 @@ public class BotController {
         botManager.startRecording(sessionId);
     }
 
+    /** Laufende Aufnahme pausieren (wie "!rec pause" im Chat). */
+    @PostMapping("/{sessionId}/recording/pause")
+    public void pauseRecording(@PathVariable UUID sessionId) {
+        requireControl(sessionId);
+        botManager.pauseRecording(sessionId);
+    }
+
+    @PostMapping("/{sessionId}/recording/resume")
+    public void resumeRecording(@PathVariable UUID sessionId) {
+        requireControl(sessionId);
+        botManager.resumeRecording(sessionId);
+    }
+
     @PostMapping("/{sessionId}/recording/stop")
     public void stopRecording(@PathVariable UUID sessionId,
                               @RequestParam(defaultValue = "false") boolean discard) {
@@ -300,6 +313,7 @@ public class BotController {
                 session != null && session.isRecordVideo(),
                 session == null || session.isAiAnalysis(),
                 instance.getCurrentRecordingId(),
+                instance.isPaused(),
                 instance.getCurrentOthers(),
                 instance.getCurrentAudioTracks(),
                 instance.getLastError(),

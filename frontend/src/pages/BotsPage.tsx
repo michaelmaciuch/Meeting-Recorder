@@ -11,6 +11,7 @@ import {
   startBotRecording,
   stopBot,
   stopBotRecording,
+  setBotRecordingPaused,
 } from '../store/botsSlice';
 import {
   deleteBotTemplate,
@@ -602,7 +603,7 @@ function BotCard({ bot }: { bot: BotView }) {
     <div className="card bot-card">
       <div className="bot-card-head">
         <strong>{bot.botName}</strong>
-        <StatusBadge status={bot.status} />
+        <StatusBadge status={isRecording && bot.paused ? 'PAUSED' : bot.status} />
       </div>
       <div className="bot-card-meta">
         <div className="meta-row">
@@ -681,6 +682,21 @@ function BotCard({ bot }: { bot: BotView }) {
               }
             >
               {t('bots.stopRecording')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={busy}
+              title={t(bot.paused ? 'bots.resumeRecordingHint' : 'bots.pauseRecordingHint')}
+              onClick={() =>
+                run(() =>
+                  dispatch(
+                    setBotRecordingPaused({ sessionId: bot.sessionId, paused: !bot.paused }),
+                  ).unwrap(),
+                )
+              }
+            >
+              {t(bot.paused ? 'bots.resumeRecording' : 'bots.pauseRecording')}
             </button>
             <button
               type="button"

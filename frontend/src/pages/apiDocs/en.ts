@@ -546,6 +546,17 @@ curl -s -H "X-API-Key: $KEY" -F file=@meeting.mp4 \\
         },
         {
           method: 'POST',
+          path: '/api/bots/{sessionId}/recording/pause',
+          summary:
+            'Pause the running recording (like "!rec pause" in the chat). Nothing is recorded until it is resumed; the bot announces it in the chat. Visible in the paused field of the bot list.',
+        },
+        {
+          method: 'POST',
+          path: '/api/bots/{sessionId}/recording/resume',
+          summary: 'Resume a paused recording.',
+        },
+        {
+          method: 'POST',
           path: '/api/bots/{sessionId}/recording/stop',
           summary: 'Stop recording. With ?discard=true it is discarded instead of processed.',
           example: `curl -s -X POST -H "X-API-Key: $KEY" \\

@@ -241,7 +241,7 @@ public final class Dtos {
 
     public record BotView(UUID sessionId, String status, String meetingUrl, String roomName,
                           String botName, boolean autoRecord, boolean recordVideo, boolean aiAnalysis,
-                          UUID recordingId, int participants, int audioTracks,
+                          UUID recordingId, boolean paused, int participants, int audioTracks,
                           String lastError, Instant createdAt, boolean mine,
                           UUID botTemplateId, Instant scheduledStopAt,
                           String ownerName) {}

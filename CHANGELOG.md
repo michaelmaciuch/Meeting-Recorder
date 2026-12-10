@@ -6,6 +6,16 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+### Neu
+- **Chat-Menü für den Bot:** Teilnehmer steuern die Aufnahme jetzt über eindeutige Befehle im BBB-Chat: `!rec pause`, `!rec resume`, `!rec stop` (beenden und behalten), `!rec start`, `!rec delete`, `!rec status` und `!rec help`. Deutsche Wörter gehen auch (`!rec weiter`, `!rec löschen`, `!rec hilfe` …). Der Bot bestätigt jeden Befehl im Chat, auf Deutsch oder Englisch je nach Sprache des Besitzers. Das Präfix ist einstellbar (`bot.chatCommandPrefix`).
+- **Pausieren statt Abbrechen:** Eine pausierte Aufnahme bleibt eine Aufnahme; bis zum Fortsetzen wird nichts aufgezeichnet. Im Video werden die Pausen herausgeschnitten, damit Bild und Ton synchron bleiben. Pausieren und Fortsetzen gehen auch auf der Bots-Seite und per API.
+
+### Verbessert
+- **Löschen nur mit Rückfrage:** `!rec delete` pausiert die Aufnahme sofort und löscht erst nach `!rec ja` (innerhalb von 60 Sekunden). Ohne Bestätigung bleibt die Aufnahme pausiert. Bisher hat das Schlüsselwort `STOPRECORDING` die Aufnahme ohne Nachfrage verworfen, auch wenn jemand nur pausieren wollte. Es funktioniert weiter, fragt jetzt aber ebenfalls nach.
+- Jeder Chat-Befehl wirkt genau einmal und nur, wenn die Nachricht damit beginnt. Eine bloße Erwähnung im Satz löst nichts aus. Menü-Befehle landen nicht im Chat-Protokoll der Aufnahme.
+
 ## 1.7.0 – 10.12.2026
 
 ### Neu

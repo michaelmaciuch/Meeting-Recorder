@@ -5,6 +5,16 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## Unreleased
+
+### Added
+- **Chat menu for the bot:** participants now control the recording with clear commands in the BBB chat: `!rec pause`, `!rec resume`, `!rec stop` (end and keep), `!rec start`, `!rec delete`, `!rec status` and `!rec help`. German words work too (`!rec weiter`, `!rec löschen`, `!rec hilfe` …). The bot confirms every command in the chat, in German or English depending on the owner's language. The prefix is configurable (`bot.chatCommandPrefix`).
+- **Pause instead of abort:** a paused recording stays one recording; nothing is recorded until it is resumed. In the video the pauses are cut out so picture and sound stay in sync. Pause and resume are also available on the Bots page and via the API.
+
+### Improved
+- **Delete only after confirmation:** `!rec delete` pauses the recording right away and only deletes it after `!rec yes` (within 60 seconds). Without confirmation the recording stays paused. Until now the keyword `STOPRECORDING` discarded the recording without asking, even when someone only wanted to pause. It still works but now asks as well.
+- Every chat command takes effect exactly once and only when the message starts with it. Merely mentioning it in a sentence triggers nothing. Menu commands are left out of the recording's chat log.
+
 ## 1.7.0 – 2026-12-10
 
 ### Added

@@ -87,6 +87,31 @@ public class PageAudioRecorder {
     }
 
     /**
+     * Haelt den MediaRecorder an (Chat-Menue "pause").
+     *
+     * @return true, wenn der Recorder danach pausiert ist
+     */
+    public boolean pause() {
+        return "paused".equals(callState("__BBB_RECORDER_PAUSE__"));
+    }
+
+    /** Setzt eine Pause fort. @return true, wenn der Recorder danach wieder aufnimmt */
+    public boolean resume() {
+        return "recording".equals(callState("__BBB_RECORDER_RESUME__"));
+    }
+
+    private String callState(String fn) {
+        try {
+            Object state = page.evaluate("() => window." + fn + " ? window." + fn + "() : null");
+            log.info("Browser-Aufnahme {}: Recorder-Zustand {}", fn, state);
+            return state == null ? null : state.toString();
+        } catch (RuntimeException e) {
+            log.warn("{} fehlgeschlagen: {}", fn, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Pegel des aufgenommenen Mixes seit dem letzten Aufruf (setzt die Messung
      * zurueck): rmsDb, peakDb, silentPct, sources, ctxState, recorderState.
      * Null, wenn keine Aufnahme laeuft oder die Seite nicht antwortet.

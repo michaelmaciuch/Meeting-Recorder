@@ -1,6 +1,8 @@
 package bbbbot.it;
 
 import bbbbot.bot.BbbJoiner;
+import bbbbot.bot.ChatCommand;
+import bbbbot.bot.ChatInbox;
 import bbbbot.bot.ChatOps;
 import bbbbot.bot.PageAudioRecorder;
 import bbbbot.bot.ParticipantOps;
@@ -136,13 +138,19 @@ class LiveRoomFunctionsTest {
                 "Bot-Nachrichten im Chat-Protokoll: " + messages);
         assertTrue(chat.getChatSinceMarker(marker, 3, 500).isEmpty(), "Chat seit Marker enthaelt Bot-Nachrichten");
 
-        // --- START-Befehl: eigene Nachricht loest NICHT aus -----------------
-        String startCommand = "!aufnahme-start-test";
-        chat.sendMessage(startCommand);
+        // --- Chat-Menue: eigene Nachricht loest NICHT aus, jede Nachricht genau einmal ---
+        ChatInbox inbox = new ChatInbox();
+        inbox.newEntries(chat.readEntries()); // Grundstand
+        chat.sendMessage("!rec status");
         page.waitForTimeout(1_500);
-        ChatOps.StartCommandInfo cmd = chat.detectStartCommandWithInfo(startCommand);
-        diag.note("StartCommand (eigene Nachricht) erkannt: " + cmd.found());
-        assertTrue(!cmd.found(), "Eigene START-Nachricht wurde als Befehl erkannt");
+        List<ChatOps.ChatEntry> fresh = inbox.newEntries(chat.readEntries());
+        diag.note("Neue Nachrichten nach eigenem Befehl: " + fresh);
+        assertTrue(fresh.stream().anyMatch(e -> e.text().contains("!rec status")),
+                "Eigene Befehlsnachricht nicht als neu geliefert");
+        assertTrue(fresh.stream().filter(e -> !e.own())
+                        .noneMatch(e -> ChatCommand.parse(e.text(), "!rec", "", "").isPresent()),
+                "Eigene Befehlsnachricht wurde als Befehl eines Teilnehmers erkannt");
+        assertTrue(inbox.newEntries(chat.readEntries()).isEmpty(), "Nachricht wurde doppelt geliefert");
 
         // --- Audioaufnahme mit Segment-Rotation ----------------------------
         PageAudioRecorder recorder = new PageAudioRecorder(page);
@@ -153,6 +161,16 @@ class LiveRoomFunctionsTest {
             if (isLast) lastChunks.incrementAndGet();
         });
         page.waitForTimeout(12_000);
+        // Pause: keine Chunks, danach geht es weiter
+        assertTrue(recorder.pause(), "Recorder liess sich nicht pausieren");
+        page.waitForTimeout(500);
+        long bytesAtPause = totalBytes.get();
+        page.waitForTimeout(4_000);
+        diag.note("Pause: bytes vorher=" + bytesAtPause + ", nachher=" + totalBytes.get());
+        assertTrue(totalBytes.get() == bytesAtPause, "Waehrend der Pause kamen Audio-Daten");
+        assertTrue(recorder.resume(), "Recorder liess sich nicht fortsetzen");
+        page.waitForTimeout(4_000);
+        assertTrue(totalBytes.get() > bytesAtPause, "Nach dem Fortsetzen kamen keine Audio-Daten");
         recorder.stop();
         long deadline = System.currentTimeMillis() + 8_000;
         while (lastChunks.get() < 3 && System.currentTimeMillis() < deadline) {

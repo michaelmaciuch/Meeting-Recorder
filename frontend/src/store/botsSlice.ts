@@ -100,6 +100,21 @@ export const startBotRecording = createAsyncThunk<void, string, { rejectValue: s
   },
 );
 
+/** Laufende Aufnahme pausieren bzw. fortsetzen (wie „!rec pause“/„!rec resume“ im Chat). */
+export const setBotRecordingPaused = createAsyncThunk<
+  void,
+  { sessionId: string; paused: boolean },
+  { rejectValue: string }
+>('bots/setRecordingPaused', async ({ sessionId, paused }, { rejectWithValue }) => {
+  try {
+    await api<void>(`/api/bots/${sessionId}/recording/${paused ? 'pause' : 'resume'}`, {
+      method: 'POST',
+    });
+  } catch (e) {
+    return rejectWithValue(errorMessage(e));
+  }
+});
+
 export const stopBotRecording = createAsyncThunk<
   void,
   { sessionId: string; discard: boolean },

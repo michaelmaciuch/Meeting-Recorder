@@ -41,7 +41,8 @@ class BotScheduleExtendTest {
     void setup() throws Exception {
         sessionRepo = mock(BotSessionRepo.class);
         botManager = new BotManager(new AppProperties(), mock(SettingsService.class),
-                mock(RecordingService.class), sessionRepo);
+                mock(RecordingService.class), sessionRepo,
+                mock(bbbbot.repository.Repositories.AppUserRepo.class));
         session = BotSession.create("https://bbb.example.org/b/jf", "RecorderBot",
                 UUID.randomUUID(), true, false, true, false);
         sessionId = session.getId();

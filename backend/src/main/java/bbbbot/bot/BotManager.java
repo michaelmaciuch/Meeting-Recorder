@@ -4,6 +4,7 @@ import bbbbot.config.AppProperties;
 import bbbbot.domain.BotSession;
 import bbbbot.domain.SummaryChoice;
 import bbbbot.recording.RecordingService;
+import bbbbot.repository.Repositories.AppUserRepo;
 import bbbbot.repository.Repositories.BotSessionRepo;
 import bbbbot.settings.SettingsService;
 import jakarta.annotation.PreDestroy;
@@ -31,15 +32,18 @@ public class BotManager {
     private final SettingsService settings;
     private final RecordingService recordingService;
     private final BotSessionRepo sessionRepo;
+    private final AppUserRepo userRepo;
 
     private final Map<UUID, BotInstance> instances = new ConcurrentHashMap<>();
 
     public BotManager(AppProperties props, SettingsService settings,
-                      RecordingService recordingService, BotSessionRepo sessionRepo) {
+                      RecordingService recordingService, BotSessionRepo sessionRepo,
+                      AppUserRepo userRepo) {
         this.props = props;
         this.settings = settings;
         this.recordingService = recordingService;
         this.sessionRepo = sessionRepo;
+        this.userRepo = userRepo;
     }
 
     /**
@@ -83,7 +87,11 @@ public class BotManager {
         session.setAutoTags(autoTags);
         sessionRepo.save(session);
 
-        BotConfig config = BotConfig.fromSettings(settings).withFallbackPublicUrl(appOrigin);
+        // Antworten des Chat-Menues in der Kontosprache des Besitzers
+        String ownerLanguage = userId == null ? null
+                : userRepo.findById(userId).map(bbbbot.domain.AppUser::getLanguage).orElse(null);
+        BotConfig config = BotConfig.fromSettings(settings).withFallbackPublicUrl(appOrigin)
+                .withChatLanguage(ownerLanguage);
         BotInstance instance = new BotInstance(session, config, props.getBots(),
                 recordingService, sessionRepo, () -> instances.remove(session.getId()));
         instances.put(session.getId(), instance);
@@ -202,6 +210,20 @@ public class BotManager {
     public void startRecording(UUID sessionId) {
         instances.computeIfPresent(sessionId, (id, instance) -> {
             instance.requestRecordingStart();
+            return instance;
+        });
+    }
+
+    public void pauseRecording(UUID sessionId) {
+        instances.computeIfPresent(sessionId, (id, instance) -> {
+            instance.requestRecordingPause();
+            return instance;
+        });
+    }
+
+    public void resumeRecording(UUID sessionId) {
+        instances.computeIfPresent(sessionId, (id, instance) -> {
+            instance.requestRecordingResume();
             return instance;
         });
     }

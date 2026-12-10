@@ -156,6 +156,20 @@ public class FfmpegService {
      * bindet {@code -shortest} an die (kuerzere) Audiolaenge.
      */
     public MuxResult muxToMp4(List<Path> videoParts, List<Path> audioParts, Path outMp4, long videoOffsetMs) {
+        return muxToMp4(videoParts, audioParts, outMp4, videoOffsetMs, List.of());
+    }
+
+    /**
+     * Wie oben, schneidet aber zusaetzlich Pausen aus dem Video ({@code cutsMs}:
+     * je {start, ende} in ms ab Videobeginn). Waehrend einer Pause nimmt der Bot
+     * keinen Ton auf, Playwright filmt aber weiter - ohne Schnitt liefe das Bild
+     * dem Ton nach jeder Pause davon.
+     */
+    public MuxResult muxToMp4(List<Path> videoParts, List<Path> audioParts, Path outMp4, long videoOffsetMs,
+                              List<long[]> cutsMs) {
+        List<long[]> keep = keepRanges(videoOffsetMs, cutsMs);
+        // Nur ein offener Teil = keine Pause im Aufnahmezeitraum -> wie bisher.
+        boolean cutting = keep.size() > 1;
         List<Path> temps = new ArrayList<>();
         try {
             List<Path> videos = videoParts.stream().filter(p -> p != null && Files.exists(p)).toList();
@@ -172,12 +186,17 @@ public class FfmpegService {
 
             List<String> cmd = new ArrayList<>(List.of(props.getMedia().getFfmpegPath(), "-y"));
             // Video-Vorlauf abschneiden (Input-Seeking vor -i, bei Re-Encode genau genug).
-            if (videoOffsetMs > 0) {
+            // Mit Pausen erledigt das der Filter (erster Ausschnitt beginnt beim Offset).
+            if (videoOffsetMs > 0 && !cutting) {
                 cmd.add("-ss");
                 cmd.add(String.format(java.util.Locale.ROOT, "%.3f", videoOffsetMs / 1000.0));
             }
             cmd.add("-i"); cmd.add(video.toString());
             if (audio != null) { cmd.add("-i"); cmd.add(audio.toString()); }
+            if (cutting) {
+                cmd.addAll(List.of("-filter_complex", keepFilter(keep), "-map", "[vout]"));
+                if (audio != null) cmd.addAll(List.of("-map", "1:a"));
+            }
             cmd.addAll(List.of(
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"));
             if (audio != null) {
@@ -200,6 +219,53 @@ public class FfmpegService {
                 try { Files.deleteIfExists(t); } catch (IOException ignored) {}
             }
         }
+    }
+
+    /**
+     * Teile des Videos, die erhalten bleiben: ab {@code offsetMs}, ohne die
+     * Schnitte. Je Teil {start, ende} in ms; ende = -1 heisst "bis zum Schluss".
+     */
+    static List<long[]> keepRanges(long offsetMs, List<long[]> cutsMs) {
+        List<long[]> cuts = new ArrayList<>(cutsMs == null ? List.of() : cutsMs);
+        cuts.removeIf(c -> c == null || c.length < 2 || c[1] <= c[0]);
+        cuts.sort(java.util.Comparator.comparingLong(c -> c[0]));
+        List<long[]> keep = new ArrayList<>();
+        long start = Math.max(0, offsetMs);
+        for (long[] c : cuts) {
+            if (c[1] <= start) continue;
+            if (c[0] > start) keep.add(new long[]{start, c[0]});
+            start = Math.max(start, c[1]);
+        }
+        keep.add(new long[]{start, -1});
+        return keep;
+    }
+
+    /** filter_complex: Teile ausschneiden und aneinanderhaengen, Ergebnis [vout]. */
+    static String keepFilter(List<long[]> keep) {
+        java.util.function.LongFunction<String> sec =
+                ms -> String.format(java.util.Locale.ROOT, "%.3f", ms / 1000.0);
+        StringBuilder f = new StringBuilder("[0:v]setpts=PTS-STARTPTS");
+        int n = keep.size();
+        if (n == 1) {
+            f.append("[s0];");
+        } else {
+            f.append(",split=").append(n);
+            for (int i = 0; i < n; i++) f.append("[s").append(i).append(']');
+            f.append(';');
+        }
+        for (int i = 0; i < n; i++) {
+            long[] k = keep.get(i);
+            f.append("[s").append(i).append("]trim=start=").append(sec.apply(k[0]));
+            if (k[1] >= 0) f.append(":end=").append(sec.apply(k[1]));
+            f.append(",setpts=PTS-STARTPTS[v").append(i).append("];");
+        }
+        if (n == 1) {
+            f.append("[v0]null[vout]");
+        } else {
+            for (int i = 0; i < n; i++) f.append("[v").append(i).append(']');
+            f.append("concat=n=").append(n).append(":v=1:a=0[vout]");
+        }
+        return f.toString();
     }
 
     /**

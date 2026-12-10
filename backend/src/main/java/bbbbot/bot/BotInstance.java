@@ -22,9 +22,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -42,7 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * Die Ablauflogik ist die bewaehrte des alten Node-Bots: Auto-Start nach
  * Teilnehmerzahl + Audiotracks (mit Doppel-Bestaetigung ueber zwei Ticks),
- * Chat-Befehle mit Zwei-Marker-System, Anwesenheits-Bestaetigung, Auto-Reconnect.
+ * Chat-Menue ("!rec pause", "!rec help", ...), Anwesenheits-Bestaetigung, Auto-Reconnect.
  */
 public class BotInstance {
 
@@ -51,6 +53,15 @@ public class BotInstance {
     private static final int BOT_ABSENT_THRESHOLD = 2;
     private static final int CONFIRM_TICKS = 2;
     private static final int AUDIO_STALL_INTERVALS = 8;
+    /** So lange wartet "!rec delete" auf "!rec ja". */
+    static final int DELETE_CONFIRM_SECONDS = 60;
+    /** Hilfe/Unbekannt hoechstens so oft beantworten - gegen Chat-Fluten. */
+    private static final long HELP_COOLDOWN_MS = 10_000;
+    /**
+     * Nach einem (Wieder-)Beitritt laedt BBB den bisherigen Chat nach. Was in
+     * dieser Zeit erscheint, ist alt und wird nicht als Befehl ausgefuehrt.
+     */
+    private static final long CHAT_SETTLE_MS = 10_000;
 
     /**
      * Gemeinsamer Watchdog-Thread fuer alle Bot-Instanzen: prueft, ob ein
@@ -94,6 +105,8 @@ public class BotInstance {
 
     private final ScheduledExecutorService executor;
     private final SessionMarkers markers = new SessionMarkers();
+    /** Antworten des Chat-Menues in der Sprache des Besitzers. */
+    private final ChatMenuTexts texts;
 
     // Playwright-Stack (nur auf dem Bot-Thread anfassen)
     private Playwright playwright;
@@ -144,12 +157,27 @@ public class BotInstance {
             java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
     private final Set<String> knownParticipants = new LinkedHashSet<>();
 
+    // Chat-Menue (nur Bot-Thread)
+    private final ChatInbox chatInbox = new ChatInbox();
+    /** Bis hierhin gilt neu erscheinender Chat als nachgeladene Historie (epoch ms). */
+    private long chatSettledAtMs;
+    /** Wartet "!rec delete" auf Bestaetigung? Zeitpunkt der Rueckfrage, sonst 0. */
+    private long pendingDeleteAtMs;
+    /** Lief die Aufnahme vor "!rec delete"? Dann setzt "!rec nein" sie fort. */
+    private boolean resumeAfterDeleteCancel;
+    private long lastHelpReplyAtMs;
+
+    // Pausen der laufenden Aufnahme; fuer das Video je Aufnahme aufbewahrt, bis
+    // es beim Kontext-Close gemuxt wird (die Pausen werden herausgeschnitten).
+    private final PauseTimeline pauses = new PauseTimeline();
+    private final Map<UUID, List<PauseTimeline.Pause>> videoPauses = new HashMap<>();
+    private volatile boolean paused;
+
     // Monitor-Zaehler (nur Bot-Thread)
     private int startConfirmTicks;
     private int stopConfirmTicks;
     private int botAbsentCount;
     private int reconnectAttempts;
-    private String lastProcessedStartSignature;
     private volatile long lastChunkAtMs;
 
     // Diagnose der laufenden Aufnahme: Pegel-Log einmal pro Minute, Warnung bei
@@ -200,6 +228,7 @@ public class BotInstance {
         this.botTemplateId = session.getBotTemplateId();
         this.scheduledStopAt = session.getScheduledStopAt();
         this.config = config;
+        this.texts = config.chatTexts();
         this.botProps = botProps;
         this.recordingService = recordingService;
         this.sessionRepo = sessionRepo;
@@ -288,6 +317,20 @@ public class BotInstance {
         });
     }
 
+    /** Pause ueber die Weboberflaeche; Teilnehmer erfahren es im Chat. */
+    public void requestRecordingPause() {
+        executor.execute(() -> {
+            if (pauseRecording("Weboberflaeche")) notifyChat(texts.pausedByOwner());
+        });
+    }
+
+    public void requestRecordingResume() {
+        executor.execute(() -> {
+            pendingDeleteAtMs = 0;
+            if (resumeRecording("Weboberflaeche")) notifyChat(texts.resumedByOwner());
+        });
+    }
+
     /** Gehoert der (gehashte) Stopp-Link zur laufenden Aufnahme dieses Bots? */
     public boolean hasStopToken(String hash) {
         return StopTokens.matches(stopTokenHash.get(), hash);
@@ -343,6 +386,8 @@ public class BotInstance {
     public UUID getSessionId() { return sessionId; }
     public BotSession.Status getStatus() { return status; }
     public UUID getCurrentRecordingId() { return currentRecordingId; }
+    /** Ist die laufende Aufnahme pausiert? */
+    public boolean isPaused() { return paused; }
     public int getCurrentOthers() { return currentOthers; }
     public int getCurrentAudioTracks() { return currentAudioTracks; }
     public String getLastError() { return lastError; }
@@ -363,6 +408,11 @@ public class BotInstance {
         try {
             launchBrowserAndJoin();
             reconnectAttempts = 0;
+            // Chat oeffnen und den Grundstand merken: Befehle von vor dem
+            // Beitritt (oder vor einem Reconnect) werden nicht ausgefuehrt.
+            try { chat.ensureChatOpen(); } catch (RuntimeException ignored) {}
+            chatInbox.reset();
+            chatSettledAtMs = System.currentTimeMillis() + CHAT_SETTLE_MS;
             updateStatus(BotSession.Status.JOINED, null);
             detectRoomName();
             startMonitor();
@@ -419,6 +469,9 @@ public class BotInstance {
         // Ab hier laeuft die Kontext-/Videoaufnahme; Zeitpunkt fuer die A/V-Sync merken.
         videoStartEpochMs = System.currentTimeMillis();
         chat = new ChatOps(page, sentChatTexts);
+        // Menue-Befehle der Teilnehmer gehoeren nicht ins Chat-Protokoll der Aufnahme.
+        chat.setCommandFilter(text -> ChatCommand.parse(text, config.chatPrefix(),
+                config.chatStartCommand(), config.chatStopCommand()).isPresent());
         participants = new ParticipantOps(page);
         recorder = new PageAudioRecorder(page);
 
@@ -489,7 +542,8 @@ public class BotInstance {
 
         if (videoPath != null) {
             if (!videoRecordingIds.isEmpty()) {
-                recordingService.attachVideo(List.copyOf(videoRecordingIds), List.of(videoPath), videoStartEpochMs);
+                recordingService.attachVideo(List.copyOf(videoRecordingIds), List.of(videoPath), videoStartEpochMs,
+                        Map.copyOf(videoPauses));
             } else {
                 // Kein Aufnahme-Bezug (z.B. Bot joint, niemand kommt) -> Video verwerfen
                 try { Files.deleteIfExists(videoPath); } catch (IOException ignored) {}
@@ -503,6 +557,7 @@ public class BotInstance {
             recordingService.markVideoUnavailable(List.copyOf(videoRecordingIds));
         }
         videoRecordingIds.clear();
+        videoPauses.clear();
     }
 
     private void updateStatus(BotSession.Status newStatus, String error) {
@@ -534,6 +589,12 @@ public class BotInstance {
         }
         updateStatus(BotSession.Status.RECONNECTING, reason);
 
+        // War die Aufnahme pausiert (oder sollte sie geloescht werden), startet
+        // der Bot nach dem Wiederbeitritt NICHT von selbst neu - sonst naehme er
+        // auf, obwohl die Teilnehmer gerade "Pause" gesagt haben.
+        if (currentRecordingId != null && (pauses.isPaused() || pendingDeleteAtMs > 0)) {
+            autoRecordSuppressed = true;
+        }
         // Laufende Aufnahme best-effort finalisieren (Segmente liegen auf Platte)
         if (currentRecordingId != null) {
             try {
@@ -558,6 +619,7 @@ public class BotInstance {
         if (currentSegment != null) recordingService.segmentFinished(currentSegment);
         UUID recId = currentRecordingId;
         String pLog = participantsLog.toString();
+        rememberVideoPauses(recId);
         clearRecordingState();
         if (recId != null) {
             // Bis zum letzten Abholen protokollierte Intervalle sind nicht verloren.
@@ -604,6 +666,10 @@ public class BotInstance {
                 botAbsentCount = 0;
             }
 
+            // Chat-Menue: jede neue Nachricht genau einmal auswerten.
+            if (processChatCommands(info, tracks)) return;
+            checkPendingDeleteTimeout();
+
             if (currentRecordingId != null) {
                 tickWhileRecording(info);
             } else if (status == BotSession.Status.JOINED) {
@@ -615,30 +681,21 @@ public class BotInstance {
     }
 
     private void tickWhileRecording(ParticipantOps.AttendeeInfo info) {
-        // Audio-Stall: keine Chunks mehr -> Verbindung vermutlich tot
+        // Audio-Stall: keine Chunks mehr -> Verbindung vermutlich tot. In einer
+        // Pause kommen absichtlich keine Chunks.
         long stallThreshold = AUDIO_STALL_INTERVALS * config.checkIntervalMs();
-        if (lastChunkAtMs > 0 && System.currentTimeMillis() - lastChunkAtMs > stallThreshold) {
+        if (!pauses.isPaused() && lastChunkAtMs > 0
+                && System.currentTimeMillis() - lastChunkAtMs > stallThreshold) {
             scheduleReconnect("Audio-Stall (keine Daten seit " + stallThreshold + " ms)");
             return;
         }
-        logRecordingLevels();
+        if (!pauses.isPaused()) logRecordingLevels();
         drainTalkLog(false);
 
         // Neue Teilnehmer protokollieren
         for (String name : info.names()) {
             if (!NameUtils.isNameLikeBot(name, botName) && knownParticipants.add(name)) {
                 participantsLog.append("+ ").append(Instant.now()).append(" JOINED: ").append(name).append('\n');
-            }
-        }
-
-        // Chat-Befehle nach aktivem Marker (STOP verwirft die Aufnahme)
-        if (markers.hasActive()) {
-            CommandDetector.Detection det = CommandDetector.detectAfterMarker(
-                    chat.getAllChatText(), markers.getActive(),
-                    config.chatStopCommand(), config.chatStartCommand());
-            if (det.markerFound() && det.foundStop()) {
-                handleChatStop();
-                return;
             }
         }
 
@@ -711,7 +768,12 @@ public class BotInstance {
                 String name = String.valueOf(m.get("name")).replace('\t', ' ').replace('\n', ' ').trim();
                 if (name.isEmpty() || !(m.get("start") instanceof Number start)
                         || !(m.get("end") instanceof Number end)) continue;
-                talkLog.append(start).append('\t').append(end).append('\t').append(name).append('\n');
+                // Wanduhr -> Zeit der Tonspur: Pausen fehlen in der Aufnahme.
+                double[] t = pauses.toAudioTime(recordingStartedAtMs, start.doubleValue(), end.doubleValue());
+                if (t == null) continue;
+                talkLog.append(String.format(java.util.Locale.ROOT, "%.1f", t[0])).append('\t')
+                        .append(String.format(java.util.Locale.ROOT, "%.1f", t[1])).append('\t')
+                        .append(name).append('\n');
             }
         } catch (RuntimeException e) {
             log.debug("Sprechanzeige nicht abholbar: {}", e.getMessage());
@@ -731,40 +793,6 @@ public class BotInstance {
     private void tickWhileIdle(ParticipantOps.AttendeeInfo info, int tracks) {
         boolean enoughParticipants = info.others() >= config.recordMinOthers();
         boolean hasAudio = tracks > 0;
-
-        // Chat-START-Befehl: nach Cutoff-Marker suchen (Selbst-Trigger-Schutz),
-        // sonst im Gesamt-Chat mit Debounce ueber die Nachrichten-Signatur
-        boolean chatStart = false;
-        if (markers.hasCutoff()) {
-            String after = CommandDetector.textAfterMarker(chat.getAllChatText(), markers.getCutoff());
-            // Bot-eigene Hinweismeldungen (mit Marker) ausblenden -> kein Selbst-Trigger.
-            chatStart = after != null
-                    && CommandDetector.containsCommand(CommandDetector.stripBotMarkerLines(after), config.chatStartCommand());
-        } else {
-            ChatOps.StartCommandInfo cmdInfo = chat.detectStartCommandWithInfo(config.chatStartCommand());
-            if (cmdInfo.found()) {
-                String signature = cmdInfo.timestamp() + "|" + cmdInfo.messagePreview();
-                if (!signature.equals(lastProcessedStartSignature)) {
-                    lastProcessedStartSignature = signature;
-                    chatStart = true;
-                }
-            }
-        }
-        if (chatStart) {
-            // Chat-Start hebt eine vorherige manuelle Stopp-Sperre auf.
-            autoRecordSuppressed = false;
-            if (enoughParticipants && hasAudio) {
-                log.info("START-Befehl im Chat erkannt - starte Aufnahme.");
-                startRecording("Chat-Befehl");
-            } else {
-                log.info("START-Befehl erkannt, aber Bedingungen nicht erfuellt (Teilnehmer: {}, Tracks: {}).",
-                        info.others(), tracks);
-                try {
-                    chat.sendMessage("Aufnahme kann nicht starten: zu wenige Teilnehmer oder kein Audio.");
-                } catch (RuntimeException ignored) {}
-            }
-            return;
-        }
 
         // Automatischer Start nach Teilnehmerzahl (mit Doppel-Bestaetigung).
         // Nach einem manuellen Stopp (autoRecordSuppressed) NICHT neu starten.
@@ -815,6 +843,9 @@ public class BotInstance {
             String marker = SessionMarkers.generate();
             markers.setActive(marker);
             markers.clearCutoff();
+            pauses.clear();
+            paused = false;
+            pendingDeleteAtMs = 0;
 
             long segmentMs = config.segmentMinutes() * 60_000L;
             recorder.start(segmentMs, this::onAudioChunk);
@@ -849,22 +880,207 @@ public class BotInstance {
         }
     }
 
-    private void handleChatStop() {
-        log.info("STOP-Befehl im Chat erkannt - Aufnahme wird verworfen.");
-        // Teilnehmer hat bewusst gestoppt: keinen automatischen Neustart ausloesen.
-        autoRecordSuppressed = true;
-        String cutoff = SessionMarkers.generate();
-        try {
-            chat.sendMessage("Aufzeichnung wurde verworfen. Mit " + config.chatStartCommand()
-                    + " kann eine neue Aufzeichnung gestartet werden. [" + cutoff + "]");
-        } catch (RuntimeException e) {
-            log.warn("Stop-Bestaetigung konnte nicht gesendet werden: {}", e.getMessage());
+    // ------------------------------------------------------------ Chat-Menue
+
+    /**
+     * Wertet neue Chat-Nachrichten der Teilnehmer als Menue-Befehle aus. Jede
+     * Nachricht wirkt genau einmal (siehe {@link ChatInbox}).
+     *
+     * @return true, wenn ein Befehl die Aufnahme gestartet/beendet hat - der
+     *         Tick endet dann, damit keine Automatik im selben Durchlauf eingreift
+     */
+    private boolean processChatCommands(ParticipantOps.AttendeeInfo info, int tracks) {
+        List<ChatOps.ChatEntry> fresh = chatInbox.newEntries(chat.readEntries());
+        if (fresh.isEmpty()) return false;
+        if (System.currentTimeMillis() < chatSettledAtMs) {
+            // Nachgeladene Historie direkt nach dem Beitritt: nur merken.
+            return false;
         }
-        markers.setCutoff(cutoff);
-        stopRecording(true, "Chat-STOP durch Teilnehmer");
+        UUID before = currentRecordingId;
+        for (ChatOps.ChatEntry e : fresh) {
+            if (e.own()) continue;
+            Optional<ChatCommand.Parsed> cmd = ChatCommand.parse(e.text(), config.chatPrefix(),
+                    config.chatStartCommand(), config.chatStopCommand());
+            if (cmd.isEmpty()) continue;
+            log.info("Chat-Befehl erkannt: {} (\"{}\")", cmd.get().action(), cmd.get().word());
+            handleChatCommand(cmd.get(), info, tracks);
+            if (shuttingDown || page == null) return true;
+        }
+        return !java.util.Objects.equals(before, currentRecordingId);
+    }
+
+    private void handleChatCommand(ChatCommand.Parsed cmd, ParticipantOps.AttendeeInfo info, int tracks) {
+        boolean recording = currentRecordingId != null;
+        switch (cmd.action()) {
+            case HELP -> {
+                if (helpCooldownOver()) notifyChat(texts.help());
+            }
+            case UNKNOWN -> {
+                if (helpCooldownOver()) notifyChat(texts.unknown(cmd.word()));
+            }
+            case STATUS -> notifyChat(statusText());
+            case START -> {
+                if (recording && pauses.isPaused()) {
+                    pendingDeleteAtMs = 0;
+                    notifyChat(resumeRecording("Chat") ? texts.resumed() : texts.startFailed());
+                } else if (recording) {
+                    notifyChat(texts.alreadyRunning());
+                } else if (status == BotSession.Status.JOINED) {
+                    // Chat-Start hebt eine vorherige Stopp-Sperre auf.
+                    autoRecordSuppressed = false;
+                    if (info.others() >= config.recordMinOthers() && tracks > 0) {
+                        startRecording("Chat-Befehl");
+                        if (currentRecordingId == null) {
+                            notifyChat(texts.startFailed());
+                        } else if (!config.sendChatWarning()) {
+                            // Sonst bestaetigt der Aufnahme-Hinweis den Start.
+                            notifyChat(statusText());
+                        }
+                    } else {
+                        log.info("START-Befehl, aber Bedingungen nicht erfuellt (Teilnehmer: {}, Tracks: {}).",
+                                info.others(), tracks);
+                        notifyChat(texts.cannotStart());
+                    }
+                } else {
+                    notifyChat(texts.cannotStart());
+                }
+            }
+            case PAUSE -> {
+                if (!recording) notifyChat(texts.noRecording());
+                else if (pauses.isPaused()) notifyChat(texts.alreadyPaused());
+                else notifyChat(pauseRecording("Chat") ? texts.paused() : texts.pauseFailed());
+            }
+            case RESUME -> {
+                if (!recording) {
+                    notifyChat(texts.noRecording());
+                } else if (!pauses.isPaused()) {
+                    notifyChat(texts.alreadyRunning());
+                } else {
+                    // Fortsetzen erledigt eine offene Loesch-Rueckfrage.
+                    pendingDeleteAtMs = 0;
+                    notifyChat(resumeRecording("Chat") ? texts.resumed() : texts.startFailed());
+                }
+            }
+            case STOP -> {
+                if (!recording) {
+                    notifyChat(texts.noRecording());
+                } else {
+                    // Bewusst beendet: kein automatischer Neustart.
+                    autoRecordSuppressed = true;
+                    stopRecording(false, "Chat: beendet durch Teilnehmer", texts.stopped());
+                }
+            }
+            case DELETE -> {
+                if (!recording) {
+                    notifyChat(texts.noRecording());
+                } else {
+                    // Sofort pausieren: Wer loeschen will, soll waehrend der
+                    // Rueckfrage nicht weiter aufgenommen werden.
+                    if (pendingDeleteAtMs == 0) resumeAfterDeleteCancel = !pauses.isPaused();
+                    if (!pauses.isPaused()) pauseRecording("Chat (Loeschen angefragt)");
+                    pendingDeleteAtMs = System.currentTimeMillis();
+                    notifyChat(texts.confirmDelete(DELETE_CONFIRM_SECONDS));
+                }
+            }
+            case CONFIRM -> {
+                if (!recording || pendingDeleteAtMs == 0) {
+                    notifyChat(texts.nothingToConfirm());
+                } else {
+                    log.info("Loeschen im Chat bestaetigt - Aufnahme wird verworfen.");
+                    pendingDeleteAtMs = 0;
+                    autoRecordSuppressed = true;
+                    stopRecording(true, "Chat: geloescht durch Teilnehmer", texts.deleted());
+                }
+            }
+            case CANCEL -> {
+                if (!recording || pendingDeleteAtMs == 0) {
+                    notifyChat(texts.nothingToCancel());
+                } else {
+                    pendingDeleteAtMs = 0;
+                    if (resumeAfterDeleteCancel && resumeRecording("Chat (Loeschen abgebrochen)")) {
+                        notifyChat(texts.deleteCancelledResumed());
+                    } else {
+                        notifyChat(texts.deleteCancelledPaused());
+                    }
+                }
+            }
+        }
+    }
+
+    /** Unbestaetigte Loesch-Rueckfrage nach Ablauf: Aufnahme bleibt pausiert. */
+    private void checkPendingDeleteTimeout() {
+        if (pendingDeleteAtMs == 0) return;
+        if (System.currentTimeMillis() - pendingDeleteAtMs < DELETE_CONFIRM_SECONDS * 1000L) return;
+        pendingDeleteAtMs = 0;
+        log.info("Loeschen nicht bestaetigt - Aufnahme bleibt pausiert.");
+        notifyChat(texts.deleteTimedOut());
+    }
+
+    private boolean helpCooldownOver() {
+        long now = System.currentTimeMillis();
+        if (now - lastHelpReplyAtMs < HELP_COOLDOWN_MS) return false;
+        lastHelpReplyAtMs = now;
+        return true;
+    }
+
+    private String statusText() {
+        if (currentRecordingId == null) return texts.statusIdle();
+        long now = System.currentTimeMillis();
+        long recordedMin = Math.max(0, now - recordingStartedAtMs - pauses.totalPausedMs(now)) / 60_000;
+        if (pauses.isPaused()) {
+            return texts.statusPaused(recordedMin, (now - pauses.pausedSinceMs()) / 60_000);
+        }
+        return texts.statusRecording(recordedMin);
+    }
+
+    private void notifyChat(String message) {
+        try {
+            chat.sendMessage(message);
+        } catch (RuntimeException e) {
+            log.warn("Chat-Nachricht konnte nicht gesendet werden: {}", e.getMessage());
+        }
+    }
+
+    /** Haelt die laufende Aufnahme an. false = keine Aufnahme, schon pausiert oder Recorder verweigert. */
+    private boolean pauseRecording(String by) {
+        if (currentRecordingId == null || pauses.isPaused()) return false;
+        if (!recorder.pause()) {
+            log.warn("Aufnahme {} liess sich nicht pausieren ({}).", currentRecordingId, by);
+            return false;
+        }
+        pauses.pause(System.currentTimeMillis());
+        paused = true;
+        participantsLog.append("Pause (UTC): ").append(Instant.now()).append(" - ").append(by).append('\n');
+        log.info("Aufnahme {} pausiert ({}).", currentRecordingId, by);
+        return true;
+    }
+
+    private boolean resumeRecording(String by) {
+        if (currentRecordingId == null || !pauses.isPaused()) return false;
+        if (!recorder.resume()) {
+            log.warn("Aufnahme {} liess sich nicht fortsetzen ({}).", currentRecordingId, by);
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        pauses.resume(now);
+        paused = false;
+        // Die Stall-Erkennung beginnt nach der Pause von vorn.
+        lastChunkAtMs = now;
+        participantsLog.append("Fortgesetzt (UTC): ").append(Instant.now()).append(" - ").append(by).append('\n');
+        log.info("Aufnahme {} fortgesetzt ({}).", currentRecordingId, by);
+        return true;
     }
 
     private void stopRecording(boolean discard, String reason) {
+        stopRecording(discard, reason, null);
+    }
+
+    /**
+     * @param chatNotice Nachricht an die Teilnehmer nach dem Stopp; null = die
+     *                   uebliche Meldung (nur beim Behalten und mit eingeschaltetem
+     *                   Aufnahme-Hinweis)
+     */
+    private void stopRecording(boolean discard, String reason, String chatNotice) {
         if (currentRecordingId == null) return;
         UUID recId = currentRecordingId;
         log.info("Stoppe Aufnahme {} ({}, verwerfen={}) nach {} s, {} KB in {} Segment(en).",
@@ -907,19 +1123,11 @@ public class BotInstance {
         participantsLog.append("Ende (UTC): ").append(Instant.now()).append(" - ").append(reason).append('\n');
         String pLog = participantsLog.toString();
 
-        // Cutoff-Marker setzen, damit ein spaeterer START-Scan nicht auf alte
-        // Nachrichten (oder Bot-eigene Hinweise) anspringt
-        if (!discard && config.sendChatWarning() && !markers.hasCutoff()) {
-            String cutoff = SessionMarkers.generate();
-            try {
-                chat.sendMessage("Aufzeichnung beendet. Mit " + config.chatStartCommand()
-                        + " kann eine neue Aufzeichnung gestartet werden. [" + cutoff + "]");
-                markers.setCutoff(cutoff);
-            } catch (RuntimeException e) {
-                log.debug("Cutoff-Nachricht konnte nicht gesendet werden: {}", e.getMessage());
-            }
-        }
+        String notice = chatNotice != null ? chatNotice
+                : (!discard && config.sendChatWarning() && !shuttingDown ? texts.endedNotice() : null);
+        if (notice != null) notifyChat(notice);
 
+        if (!discard) rememberVideoPauses(recId);
         clearRecordingState();
         if (!discard) persistTalkLog(recId);
         talkLog.setLength(0);
@@ -938,8 +1146,17 @@ public class BotInstance {
         segmentOut = null;
         stoppingRecording = false;
         markers.clearActive();
-        lastProcessedStartSignature = null;
         lastChunkAtMs = 0;
+        pauses.clear();
+        paused = false;
+        pendingDeleteAtMs = 0;
+    }
+
+    /** Pausen der Aufnahme fuer das spaetere Muxen des Videos aufheben. */
+    private void rememberVideoPauses(UUID recId) {
+        if (!recordVideo || recId == null) return;
+        List<PauseTimeline.Pause> list = pauses.closed(System.currentTimeMillis());
+        if (!list.isEmpty()) videoPauses.put(recId, list);
     }
 
     private void openSegmentFile(String directory) {

@@ -3,7 +3,7 @@ import type { TranslationKey } from '../i18n';
 
 /** Status, für die es eine Übersetzung gibt (Schlüssel unter `status.`). */
 const KNOWN_STATUSES = [
-  'STARTING', 'JOINED', 'RECORDING', 'RECONNECTING', 'STOPPED', 'FAILED',
+  'STARTING', 'JOINED', 'RECORDING', 'PAUSED', 'RECONNECTING', 'STOPPED', 'FAILED',
   'FINALIZING', 'RECORDED', 'PROCESSING', 'TRANSCRIBED', 'DONE', 'DISCARDED',
   'TRANSCODING', 'READY', 'EMPTY', 'PENDING', 'RUNNING',
 ];
@@ -12,6 +12,7 @@ const STYLES: Record<string, { color: string; pulse?: boolean }> = {
   STARTING: { color: 'gray' },
   JOINED: { color: 'green' },
   RECORDING: { color: 'red', pulse: true },
+  PAUSED: { color: 'orange' },
   RECONNECTING: { color: 'orange' },
   STOPPED: { color: 'gray' },
   FAILED: { color: 'red' },

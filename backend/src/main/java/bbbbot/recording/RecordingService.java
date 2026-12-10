@@ -624,6 +624,16 @@ public class RecordingService {
      *                          Video-/Kontextaufnahme begann - fuer die A/V-Synchronisierung.
      */
     public void attachVideo(List<UUID> recordingIds, List<Path> videoParts, long videoStartEpochMs) {
+        attachVideo(recordingIds, videoParts, videoStartEpochMs, Map.of());
+    }
+
+    /**
+     * @param pauses Pausen je Aufnahme (Chat-Menue "!rec pause"), in Wanduhrzeit.
+     *               Die Tonspur hat dort eine Luecke; im Video werden dieselben
+     *               Stellen herausgeschnitten, damit Bild und Ton synchron bleiben.
+     */
+    public void attachVideo(List<UUID> recordingIds, List<Path> videoParts, long videoStartEpochMs,
+                            Map<UUID, List<bbbbot.bot.PauseTimeline.Pause>> pauses) {
         List<UUID> ids = recordingIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) {
             deleteTempVideos(videoParts);
@@ -636,7 +646,8 @@ public class RecordingService {
             try {
                 for (UUID id : ids) {
                     try {
-                        muxVideo(id, videoParts, videoStartEpochMs);
+                        muxVideo(id, videoParts, videoStartEpochMs,
+                                pauses == null ? List.of() : pauses.getOrDefault(id, List.of()));
                     } catch (RuntimeException e) {
                         // Ohne dieses Netz bliebe die Aufnahme fuer immer auf MUXING
                         // stehen und das Frontend zeigte ewig "wird verarbeitet".
@@ -670,7 +681,8 @@ public class RecordingService {
     }
 
     /** Einzelne Aufnahme aus dem Kontext-Video schneiden. Loescht die Quelldateien NICHT. */
-    private void muxVideo(UUID recordingId, List<Path> videoParts, long videoStartEpochMs) {
+    private void muxVideo(UUID recordingId, List<Path> videoParts, long videoStartEpochMs,
+                          List<bbbbot.bot.PauseTimeline.Pause> pauses) {
         List<Path> parts = videoParts.stream().filter(p -> p != null && Files.exists(p)).toList();
         awaitFinalize(recordingId);
         Recording recording = recordingRepo.findById(recordingId).orElse(null);
@@ -692,7 +704,12 @@ public class RecordingService {
                 ? 0
                 : Math.max(0, recording.getStartedAt().toEpochMilli() - videoStartEpochMs);
         Path outMp4 = Path.of(recording.getDirectory()).resolve("meeting.mp4");
-        FfmpegService.MuxResult result = ffmpeg.muxToMp4(parts, audio, outMp4, offsetMs);
+        // Pausen in Video-Zeit (ms ab Beginn der Kontextaufnahme) - dort fehlt der Ton.
+        List<long[]> cuts = videoStartEpochMs <= 0 ? List.of() : pauses.stream()
+                .map(p -> new long[]{p.startMs() - videoStartEpochMs, p.endMs() - videoStartEpochMs})
+                .toList();
+        if (!cuts.isEmpty()) log.info("Video fuer Aufnahme {}: {} Pause(n) werden herausgeschnitten.", recordingId, cuts.size());
+        FfmpegService.MuxResult result = ffmpeg.muxToMp4(parts, audio, outMp4, offsetMs, cuts);
         if (result.success()) store.publish(outMp4);
 
         if (result.success()) {

@@ -48,6 +48,13 @@ public class ChatOps {
         this.sentTexts = sentTexts;
     }
 
+    /** Erkennt Menue-Befehle ("!rec pause") - sie fehlen im Chat-Protokoll der Aufnahme. */
+    private java.util.function.Predicate<String> commandFilter = text -> false;
+
+    public void setCommandFilter(java.util.function.Predicate<String> commandFilter) {
+        this.commandFilter = commandFilter == null ? text -> false : commandFilter;
+    }
+
     public void ensureChatOpen() {
         if (findChatInput() != null) return;
         List<Locator> openers = new ArrayList<>();
@@ -120,12 +127,13 @@ public class ChatOps {
     /**
      * Eine Chat-Nachricht.
      *
+     * @param id   Nachrichten-ID von BBB (leer, falls keine vorhanden)
      * @param own  vom Bot selbst gesendet
      * @param time Uhrzeit, wie BBB sie anzeigt (nur an der letzten Nachricht
      *             einer Gruppe, sonst leer)
      * @param text Nachrichtentext, Zeilenumbrueche erhalten
      */
-    public record ChatEntry(boolean own, String time, String text) {}
+    public record ChatEntry(String id, boolean own, String time, String text) {}
 
     /** Alle Nachrichten in Chat-Reihenfolge, eigene markiert (siehe chatMessages.js). */
     @SuppressWarnings("unchecked")
@@ -140,7 +148,8 @@ public class ChatOps {
                 Object text = m.get("text");
                 if (text == null || text.toString().isBlank()) continue;
                 Object time = m.get("time");
-                entries.add(new ChatEntry(Boolean.TRUE.equals(m.get("own")),
+                Object id = m.get("id");
+                entries.add(new ChatEntry(id == null ? "" : id.toString(), Boolean.TRUE.equals(m.get("own")),
                         time == null ? "" : time.toString(), text.toString()));
             }
             return entries;
@@ -182,7 +191,7 @@ public class ChatOps {
     /**
      * Chat seit dem Session-Marker (Datenschutz-Filter fuer die KI-Auswertung und
      * den Reiter "Chat" der Aufnahme) - nur Nachrichten der Teilnehmer, nichts
-     * vom Bot. Ohne Marker oder wenn er nicht gefunden wird: leerer String, KEIN
+     * vom Bot und keine Menue-Befehle. Ohne Marker oder wenn er nicht gefunden wird: leerer String, KEIN
      * Fallback auf den Gesamt-Chat.
      */
     public String getChatSinceMarker(String marker, int retries, long retryDelayMs) {
@@ -201,6 +210,7 @@ public class ChatOps {
                 if (idx >= 0) {
                     return String.join("\n", entries.subList(idx + 1, entries.size()).stream()
                             .filter(e -> !e.own())
+                            .filter(e -> !commandFilter.test(e.text()))
                             .map(ChatOps::format)
                             .toList()).trim();
                 }
@@ -213,27 +223,5 @@ public class ChatOps {
             }
         }
         return "";
-    }
-
-    /** START-Befehl im Gesamt-Chat suchen (neueste Nachricht zuerst), inkl. Metadaten fuer Debounce. */
-    public record StartCommandInfo(boolean found, String messagePreview, String timestamp) {}
-
-    public StartCommandInfo detectStartCommandWithInfo(String command) {
-        try {
-            // JS-Regex kennt kein \Q...\E (Pattern.quote), daher manuell escapen:
-            String escaped = command.replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0");
-            Object result = page.evaluate(BrowserScripts.load(BrowserScripts.START_COMMAND_INFO),
-                    Map.of("cmd", escaped, "sent", List.copyOf(sentTexts)));
-            if (result instanceof java.util.Map<?, ?> map && Boolean.TRUE.equals(map.get("found"))) {
-                Object preview = map.get("messagePreview");
-                Object timestamp = map.get("timestamp");
-                return new StartCommandInfo(true,
-                        preview == null ? "" : preview.toString(),
-                        timestamp == null ? "" : timestamp.toString());
-            }
-        } catch (RuntimeException e) {
-            log.debug("detectStartCommandWithInfo fehlgeschlagen: {}", e.getMessage());
-        }
-        return new StartCommandInfo(false, null, null);
     }
 }
