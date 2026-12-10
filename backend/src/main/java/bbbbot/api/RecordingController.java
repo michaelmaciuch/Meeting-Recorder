@@ -662,7 +662,7 @@ public class RecordingController {
     /**
      * Transkript als Datei. Die Fassung waehlt {@code variant}
      * ({@code corrected} = geglaettet, {@code original} = Whisper-Rohfassung),
-     * das Format {@code format} ({@code md} oder {@code doc} fuer Word).
+     * das Format {@code format} ({@code md}, {@code doc} fuer Word oder {@code pdf}).
      */
     @GetMapping("/{id}/transcript/download")
     public ResponseEntity<byte[]> transcriptDownload(
@@ -1057,7 +1057,7 @@ public class RecordingController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Keine Zusammenfassung vorhanden"));
     }
 
-    /** @param format {@code md} (Standard) oder {@code doc} fuer die Word-Fassung */
+    /** @param format {@code md} (Standard), {@code doc} fuer die Word-Fassung oder {@code pdf} */
     @GetMapping("/{id}/summary/download")
     public ResponseEntity<byte[]> downloadSummary(
             @PathVariable UUID id,

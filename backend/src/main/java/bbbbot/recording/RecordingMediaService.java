@@ -6,7 +6,6 @@ import bbbbot.domain.Summary;
 import bbbbot.export.ExportFormat;
 import bbbbot.export.MarkdownHtml;
 import bbbbot.export.TranscriptHtml;
-import bbbbot.export.WordDocument;
 import bbbbot.repository.Repositories.RecordingSegmentRepo;
 import bbbbot.repository.Repositories.SummaryRepo;
 import bbbbot.stt.TranscriptAssembler;
@@ -114,7 +113,7 @@ public class RecordingMediaService {
 
     /**
      * Aktuelle Fassung der Zusammenfassung als Datei - als Markdown (Rohfassung)
-     * oder in der Word-Fassung, die sich ohne Umweg weiterreichen laesst.
+     * oder als Word-/PDF-Fassung, die sich ohne Umweg weiterreichen laesst.
      */
     public ResponseEntity<byte[]> summaryDownload(Recording recording, ExportFormat format) {
         // Ausgeliefert wird die aktuelle Fassung - dieselbe, die die Anzeige und
@@ -122,10 +121,10 @@ public class RecordingMediaService {
         Summary summary = summaryRepo.findByRecordingIdAndCurrentIsTrue(recording.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Keine Zusammenfassung vorhanden"));
-        byte[] body = format == ExportFormat.WORD
-                ? WordDocument.render(displayTitle(recording), subtitle(recording, null),
-                        MarkdownHtml.toHtml(summary.getMarkdown()))
-                : summary.getMarkdown().getBytes(StandardCharsets.UTF_8);
+        byte[] body = format == ExportFormat.MARKDOWN
+                ? summary.getMarkdown().getBytes(StandardCharsets.UTF_8)
+                : format.renderDocument(displayTitle(recording), subtitle(recording, null),
+                        MarkdownHtml.toHtml(summary.getMarkdown()));
         return fileResponse(body, format, "zusammenfassung", recording);
     }
 
@@ -149,10 +148,10 @@ public class RecordingMediaService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Kein Transkript vorhanden");
         }
         String variant = original ? "original" : "korrigiert";
-        byte[] body = format == ExportFormat.WORD
-                ? WordDocument.render(displayTitle(recording), subtitle(recording, variant),
-                        TranscriptHtml.toHtml(entries))
-                : (TranscriptAssembler.toText(entries) + "\n").getBytes(StandardCharsets.UTF_8);
+        byte[] body = format == ExportFormat.MARKDOWN
+                ? (TranscriptAssembler.toText(entries) + "\n").getBytes(StandardCharsets.UTF_8)
+                : format.renderDocument(displayTitle(recording), subtitle(recording, variant),
+                        TranscriptHtml.toHtml(entries));
         String base = original ? "transkript_original" : "transkript";
         return fileResponse(body, format, base, recording);
     }

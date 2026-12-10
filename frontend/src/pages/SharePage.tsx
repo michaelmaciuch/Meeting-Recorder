@@ -285,9 +285,17 @@ export default function SharePage() {
                 <span className="muted">
                   {share.summaryCreatedAt ? formatDateTime(share.summaryCreatedAt) : ''}
                 </span>
-                <a className="btn btn-ghost btn-sm" href={publicSummaryDownloadUrl(token)}>
-                  {t('recordingDetail.downloadSummary')}
-                </a>
+                <span className="summary-actions">
+                  <a className="btn btn-ghost btn-sm" href={publicSummaryDownloadUrl(token, 'pdf')}>
+                    {t('recordingDetail.downloadSummaryPdf')}
+                  </a>
+                  <a className="btn btn-ghost btn-sm" href={publicSummaryDownloadUrl(token, 'doc')}>
+                    {t('recordingDetail.downloadSummaryWord')}
+                  </a>
+                  <a className="btn btn-ghost btn-sm" href={publicSummaryDownloadUrl(token)}>
+                    {t('recordingDetail.downloadSummaryMarkdown')}
+                  </a>
+                </span>
               </div>
               <Markdown>{share.summary}</Markdown>
             </>

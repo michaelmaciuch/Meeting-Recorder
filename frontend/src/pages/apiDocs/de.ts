@@ -192,10 +192,10 @@ curl -s -H "X-API-Key: $KEY" -F file=@notiz.m4a \\
           method: 'GET',
           path: '/api/recordings/{id}/transcript/download',
           summary:
-            'Transkript als Datei zum Speichern – wahlweise die geglättete oder die Original-Fassung, als Markdown oder als Word-Datei (.doc). Der Dateiname enthält Fassung, Aufnahmedatum und Kurz-Kennung.',
+            'Transkript als Datei zum Speichern – wahlweise die geglättete oder die Original-Fassung, als Markdown, als Word-Datei (.doc) oder als PDF. Der Dateiname enthält Fassung, Aufnahmedatum und Kurz-Kennung.',
           params: [
             { name: 'variant', description: 'corrected (Standard) = geglättet, original = Whisper-Rohfassung' },
-            { name: 'format', description: 'md (Standard) oder doc für die Word-Fassung' },
+            { name: 'format', description: 'md (Standard), doc für die Word-Fassung oder pdf' },
           ],
           example: `curl -s -H "X-API-Key: $KEY" -OJ \\
   "$RECORDER/api/recordings/$ID/transcript/download?variant=original&format=doc"`,
@@ -254,9 +254,9 @@ curl -s -H "X-API-Key: $KEY" -F file=@notiz.m4a \\
           method: 'GET',
           path: '/api/recordings/{id}/summary/download',
           summary:
-            'Dieselbe (aktuelle) Fassung als Datei zum Speichern – als Markdown oder als Word-Datei (.doc), die Word und LibreOffice direkt öffnen.',
+            'Dieselbe (aktuelle) Fassung als Datei zum Speichern – als Markdown, als Word-Datei (.doc), die Word und LibreOffice direkt öffnen, oder als PDF.',
           params: [
-            { name: 'format', description: 'md (Standard) oder doc für die Word-Fassung' },
+            { name: 'format', description: 'md (Standard), doc für die Word-Fassung oder pdf' },
           ],
           example: `curl -s -H "X-API-Key: $KEY" -OJ \\
   "$RECORDER/api/recordings/$ID/summary/download?format=doc"`,

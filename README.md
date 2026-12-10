@@ -966,11 +966,11 @@ Labels ist abgeschaltet.
 ## Herunterladen: Transkript und Protokoll
 
 **Transkript**: Im Transkript-Tab stehen zwei Knöpfe — *Transkript herunterladen*
-(Markdown) und *Transkript als Word*. Heruntergeladen wird immer die Fassung, die
+(Markdown), *Transkript als Word* und *Transkript als PDF*. Heruntergeladen wird immer die Fassung, die
 gerade angezeigt wird (**Korrigiert** oder **Original**); der Dateiname trägt
 Fassung, Aufnahmedatum und Kurz-Kennung
 (`transkript_2026-07-21_8f14e45f.md`). Der Endpunkt dahinter ist
-`GET /api/recordings/{id}/transcript/download?variant=corrected|original&format=md|doc`.
+`GET /api/recordings/{id}/transcript/download?variant=corrected|original&format=md|doc|pdf`.
 Das Transkript wird dabei **aus den Segmenten neu zusammengesetzt**, nicht aus
 `transcript.md` gelesen: So stimmen die gepflegten Teilnehmernamen immer mit der
 Anzeige überein.
@@ -989,6 +989,18 @@ Der Markdown→HTML-Schritt ist deshalb selbst geschrieben
 Oberfläche anzeigt (Markdown-Kern plus GFM-Tabellen, -Aufgabenlisten und
 -Durchstreichungen). Rohes HTML aus dem Modelltext wird dabei maskiert — dieselbe
 Entscheidung wie in der Anzeige.
+
+**PDF** (`format=pdf`): Für Empfänger, die weder Markdown noch Word öffnen
+können oder sollen — etwa Externe auf verwalteten Arbeitsplätzen. Knöpfe
+*… als PDF* an Zusammenfassung und Transkript, außerdem in der
+Freigabe-Ansicht (dort gibt es die Zusammenfassung als PDF, Word und Markdown).
+Gesetzt wird mit openhtmltopdf/PDFBox aus demselben HTML wie die Word-Fassung,
+A4 mit Seitenzahlen. Die Schrift DejaVu Sans liegt im JAR (das Image hat keine
+Systemschriften). Grenzen: Mermaid-Diagramme erscheinen als Quelltext-Kasten,
+und Zeichen ohne Glyphe in der Schrift — praktisch nur Emojis — werden
+weggelassen statt als „#“ gedruckt. Für den internen Mirror kommen damit
+`io.github.openhtmltopdf:openhtmltopdf-pdfbox` (samt PDFBox) und `org.jsoup:jsoup`
+hinzu.
 
 ## Vom Transkript in die Aufnahme springen
 

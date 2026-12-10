@@ -975,6 +975,8 @@ export const de = {
     downloadAudio: 'Aufnahme herunterladen',
     downloadSummary: 'Zusammenfassung herunterladen',
     downloadSummaryWord: 'Zusammenfassung als Word',
+    downloadSummaryPdf: 'Zusammenfassung als PDF',
+    downloadSummaryMarkdown: 'Zusammenfassung als Markdown',
     share: 'Teilen',
     leaveShare: 'Aus meiner Liste entfernen',
     confirmLeaveTitle: 'Freigabe entfernen?',
@@ -1008,6 +1010,9 @@ export const de = {
     transcriptEmpty: 'Kein Transkript vorhanden.',
     downloadTranscript: 'Transkript herunterladen',
     downloadTranscriptWord: 'Transkript als Word',
+    downloadTranscriptPdf: 'Transkript als PDF',
+    downloadPdfHint:
+      'PDF-Datei zum Lesen und Weitergeben – öffnet sich auf jedem Rechner, auch ohne Word oder Markdown-Betrachter. Diagramme erscheinen darin als Quelltext.',
     downloadWordHint:
       'Word-Datei (.doc) mit Überschriften, Listen und Tabellen – lässt sich in Word oder LibreOffice öffnen und von dort als DOCX oder PDF speichern.',
     downloadVariantHint:

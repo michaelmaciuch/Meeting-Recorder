@@ -317,7 +317,7 @@ export function fullAudioDownloadUrl(recordingId: string): string {
 }
 
 /** Download-Format der Text-Ausgaben: Markdown-Rohfassung oder Word-Datei (.doc). */
-export type DownloadFormat = 'md' | 'doc';
+export type DownloadFormat = 'md' | 'doc' | 'pdf';
 
 export function summaryDownloadUrl(recordingId: string, format: DownloadFormat = 'md'): string {
   const token = getToken() ?? '';
@@ -387,8 +387,8 @@ export function publicVideoDownloadUrl(token: string): string {
   return `/api/public/shares/${encodeURIComponent(token)}/video/download`;
 }
 
-export function publicSummaryDownloadUrl(token: string): string {
-  return `/api/public/shares/${encodeURIComponent(token)}/summary/download`;
+export function publicSummaryDownloadUrl(token: string, format: DownloadFormat = 'md'): string {
+  return `/api/public/shares/${encodeURIComponent(token)}/summary/download?format=${format}`;
 }
 
 /**

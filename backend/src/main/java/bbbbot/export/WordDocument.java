@@ -45,15 +45,12 @@ public final class WordDocument {
             """;
 
     /**
-     * @param title    Titel des Dokuments (Kopfzeile und Dateieigenschaften).
-     *                 Bringt der Inhalt bereits eine eigene Hauptueberschrift mit
-     *                 - Zusammenfassungen beginnen meist mit einer -, wird sie
-     *                 nicht ein zweites Mal davorgesetzt.
-     * @param subtitle Zeile unter dem Titel, z.B. Datum und Fassung (darf null sein)
+     * @param title    Titel des Dokuments (Kopfzeile und Dateieigenschaften)
+     * @param subtitle Zeile unter dem Titel (darf null sein)
      * @param bodyHtml fertiges HTML-Fragment fuer den Inhalt
+     * @see DocumentBody#compose(String, String, String)
      */
     public static byte[] render(String title, String subtitle, String bodyHtml) {
-        boolean bodyHasHeading = bodyHtml != null && bodyHtml.stripLeading().startsWith("<h1>");
         String head = """
                 <html xmlns:o="urn:schemas-microsoft-com:office:office" \
                 xmlns:w="urn:schemas-microsoft-com:office:word" \
@@ -67,19 +64,7 @@ public final class WordDocument {
                 </head>
                 <body>
                 """.formatted(MarkdownHtml.escape(title), STYLES);
-
-        String meta = subtitle == null || subtitle.isBlank()
-                ? "" : "<p class=\"meta\">" + MarkdownHtml.escape(subtitle) + "</p>\n";
-        String body = bodyHtml == null ? "" : bodyHtml;
-
-        if (bodyHasHeading) {
-            // Eigene Hauptueberschrift: Die Datumszeile gehoert darunter, nicht davor.
-            int end = body.indexOf("</h1>");
-            body = end < 0 ? meta + body
-                    : body.substring(0, end + 5) + "\n" + meta + body.substring(end + 5).stripLeading();
-            return (head + body + "\n</body>\n</html>\n").getBytes(StandardCharsets.UTF_8);
-        }
-        String heading = "<h1>" + MarkdownHtml.escape(title) + "</h1>\n";
-        return (head + heading + meta + body + "\n</body>\n</html>\n").getBytes(StandardCharsets.UTF_8);
+        return (head + DocumentBody.compose(title, subtitle, bodyHtml) + "\n</body>\n</html>\n")
+                .getBytes(StandardCharsets.UTF_8);
     }
 }

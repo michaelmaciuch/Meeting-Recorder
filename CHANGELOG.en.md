@@ -5,6 +5,15 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## Unreleased
+
+### Added
+- **PDF export:** summary and transcript can be downloaded as PDF – also from the share view. Minutes can now be passed on to recipients without Word or a Markdown viewer. (#39)
+- **Info dialog:** the "Info" button at the top right explains what Meeting Recorder does, shows the running version and this changelog. A dot on the button points out a new version.
+
+### Internal
+- Automatic check (CI) of every push: backend tests, first frontend tests and frontend build. (#15)
+
 ## 1.5.0 – 2026-11-26
 
 ### Added

@@ -552,6 +552,14 @@ export default function RecordingDetailPage() {
                 <Icon name="download" />
                 {t('recordingDetail.downloadSummaryWord')}
               </a>
+              <a
+                className="btn"
+                href={summaryDownloadUrl(id, 'pdf')}
+                title={t('recordingDetail.downloadPdfHint')}
+              >
+                <Icon name="download" />
+                {t('recordingDetail.downloadSummaryPdf')}
+              </a>
             </>
           )}
           {rec.canEdit && (
@@ -762,6 +770,13 @@ export default function RecordingDetailPage() {
                   title={t('recordingDetail.downloadWordHint')}
                 >
                   {t('recordingDetail.downloadTranscriptWord')}
+                </a>
+                <a
+                  className="btn btn-sm"
+                  href={transcriptDownloadUrl(id, !useCorrected, 'pdf')}
+                  title={t('recordingDetail.downloadPdfHint')}
+                >
+                  {t('recordingDetail.downloadTranscriptPdf')}
                 </a>
                 {transcript?.hasCorrected && (
                   <span className="muted">

@@ -6,6 +6,15 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## Unveröffentlicht
+
+### Neu
+- **PDF-Export:** Zusammenfassung und Transkript lassen sich als PDF herunterladen – auch in der Freigabe-Ansicht. Damit lassen sich Protokolle auch an Empfänger ohne Word oder Markdown-Betrachter weitergeben. (#39)
+- **Info-Dialog:** Der Knopf „Info“ oben rechts erklärt, was der Meeting Recorder kann, zeigt die laufende Version und dieses Changelog. Ein Punkt am Knopf weist auf eine neue Version hin.
+
+### Intern
+- Automatische Prüfung (CI) jedes Pushs: Backend-Tests, erste Frontend-Tests und Frontend-Build. (#15)
+
 ## 1.5.0 – 26.11.2026
 
 ### Neu

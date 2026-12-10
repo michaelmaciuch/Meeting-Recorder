@@ -951,6 +951,8 @@ export const en: typeof de = {
     downloadAudio: 'Download recording',
     downloadSummary: 'Download summary',
     downloadSummaryWord: 'Summary as Word',
+    downloadSummaryPdf: 'Summary as PDF',
+    downloadSummaryMarkdown: 'Summary as Markdown',
     share: 'Share',
     leaveShare: 'Remove from my list',
     confirmLeaveTitle: 'Remove share?',
@@ -983,6 +985,9 @@ export const en: typeof de = {
     transcriptEmpty: 'No transcript available.',
     downloadTranscript: 'Download transcript',
     downloadTranscriptWord: 'Transcript as Word',
+    downloadTranscriptPdf: 'Transcript as PDF',
+    downloadPdfHint:
+      'PDF file for reading and passing on – opens on any computer, even without Word or a Markdown viewer. Diagrams appear as source text.',
     downloadWordHint:
       'Word file (.doc) with headings, lists and tables – opens in Word or LibreOffice and can be saved from there as DOCX or PDF.',
     downloadVariantHint: 'The version currently selected ({{variant}}) is downloaded.',
