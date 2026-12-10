@@ -9,6 +9,7 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 ### Added
 - **PDF export:** summary and transcript can be downloaded as PDF – also from the share view. Minutes can now be passed on to recipients without Word or a Markdown viewer. (#39)
+- **Retention with a trash:** expired recordings first move to the trash and can be restored there until they are deleted for good (grace period configurable, 14 days by default). Recordings can be marked "Keep permanently"; the "Expiring soon" tab and a note in the list warn before deletion. (#10)
 - **Info dialog:** the "Info" button at the top right explains what Meeting Recorder does, shows the running version and this changelog. A dot on the button points out a new version.
 
 ### Internal

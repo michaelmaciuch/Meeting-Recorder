@@ -3,7 +3,6 @@ package bbbbot.recording;
 import bbbbot.bot.BotManager;
 import bbbbot.domain.Recording;
 import bbbbot.repository.Repositories.RecordingRepo;
-import bbbbot.settings.SettingsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,17 +12,21 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Set;
 
 /**
- * Setzt die im Admin-Bereich konfigurierte Aufbewahrungsrichtlinie durch
- * (cleanup.enabled / cleanup.olderThanDays): loescht regelmaessig Aufnahmen,
- * die aelter als die Frist sind, samt Verzeichnis und - per DB-Cascade -
- * Segmenten, Zusammenfassungen, Jobs und Freigaben.
+ * Setzt die Aufbewahrungsrichtlinie durch (cleanup.*), siehe {@link RetentionPolicy}.
  *
- * Ohne diesen Job wuerden die Einstellungen ins Leere laufen und der
- * Speicher unbegrenzt wachsen.
+ * <p>Zwei Stufen (#10): Abgelaufene Aufnahmen wandern zuerst in den Papierkorb
+ * und verschwinden aus allen Listen und Freigaben; der Besitzer kann sie dort
+ * innerhalb von cleanup.trashDays zurückholen. Erst danach wird endgültig
+ * gelöscht - Verzeichnis samt Dateien und per DB-Cascade Segmente,
+ * Zusammenfassungen, Jobs und Freigaben. Mit cleanup.trashDays = 0 wird wie
+ * früher sofort gelöscht.
+ *
+ * <p>Nie angefasst: als "dauerhaft behalten" markierte Aufnahmen sowie solche,
+ * die noch laufen oder verarbeitet werden. Ist die Aufbewahrung ausgeschaltet,
+ * ruht auch der Papierkorb - was darin liegt, bleibt wiederherstellbar.
  */
 @Service
 public class RetentionCleanupService {
@@ -35,14 +38,14 @@ public class RetentionCleanupService {
             Recording.Status.RECORDING, Recording.Status.FINALIZING, Recording.Status.PROCESSING);
 
     private final RecordingRepo recordingRepo;
-    private final SettingsService settings;
+    private final RetentionPolicy policy;
     private final BotManager botManager;
     private final bbbbot.storage.FileStore store;
 
-    public RetentionCleanupService(RecordingRepo recordingRepo, SettingsService settings, BotManager botManager,
+    public RetentionCleanupService(RecordingRepo recordingRepo, RetentionPolicy policy, BotManager botManager,
                                    bbbbot.storage.FileStore store) {
         this.recordingRepo = recordingRepo;
-        this.settings = settings;
+        this.policy = policy;
         this.botManager = botManager;
         this.store = store;
     }
@@ -50,29 +53,43 @@ public class RetentionCleanupService {
     /** Stuendliche Pruefung (leichtgewichtig, wenn nichts zu tun ist). */
     @Scheduled(fixedDelay = 3_600_000, initialDelay = 300_000)
     public void cleanup() {
-        if (!settings.getBool(SettingsService.CLEANUP_ENABLED)) return;
-        long days = settings.getLong(SettingsService.CLEANUP_OLDER_THAN_DAYS);
-        if (days <= 0) return;
+        RetentionPolicy.Rules rules = policy.rules();
+        if (!rules.active()) return;
+        Instant now = Instant.now();
 
-        Instant cutoff = Instant.now().minus(Duration.ofDays(days));
-        List<Recording> old = recordingRepo.findByStartedAtBefore(cutoff);
+        int trashed = 0;
         int deleted = 0;
-        for (Recording r : old) {
+        for (Recording r : recordingRepo.findExpired(now.minus(Duration.ofDays(rules.days())))) {
             if (PROTECTED.contains(r.getStatus())) continue;
             if (botManager.isRecordingActive(r.getId())) continue;
-            deleteDirectoryQuietly(Path.of(r.getDirectory()));
-            recordingRepo.delete(r);
+            if (rules.trashDays() > 0) {
+                r.setTrashedAt(now);
+                recordingRepo.save(r);
+                trashed++;
+            } else {
+                delete(r);
+                deleted++;
+            }
+        }
+        for (Recording r : recordingRepo.findByTrashedAtBefore(now.minus(Duration.ofDays(rules.trashDays())))) {
+            if (r.isKeepForever() || PROTECTED.contains(r.getStatus())) continue;
+            delete(r);
             deleted++;
         }
+        if (trashed > 0) {
+            log.info("Aufbewahrung: {} Aufnahme(n) aelter als {} Tage in den Papierkorb gelegt (Nachfrist {} Tage)",
+                    trashed, rules.days(), rules.trashDays());
+        }
         if (deleted > 0) {
-            log.info("Aufbewahrungs-Cleanup: {} Aufnahme(n) aelter als {} Tage geloescht", deleted, days);
+            log.info("Aufbewahrung: {} Aufnahme(n) endgueltig geloescht", deleted);
         }
     }
 
-    private void deleteDirectoryQuietly(Path dir) {
-        if (dir == null) return;
-        if (!store.deleteDirectory(dir)) {
+    private void delete(Recording r) {
+        Path dir = r.getDirectory() == null ? null : Path.of(r.getDirectory());
+        if (dir != null && !store.deleteDirectory(dir)) {
             log.warn("Verzeichnis der abgelaufenen Aufnahme {} konnte nicht vollstaendig geloescht werden", dir);
         }
+        recordingRepo.delete(r);
     }
 }

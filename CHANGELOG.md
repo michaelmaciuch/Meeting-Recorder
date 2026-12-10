@@ -10,6 +10,7 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 ### Neu
 - **PDF-Export:** Zusammenfassung und Transkript lassen sich als PDF herunterladen – auch in der Freigabe-Ansicht. Damit lassen sich Protokolle auch an Empfänger ohne Word oder Markdown-Betrachter weitergeben. (#39)
+- **Aufbewahrung mit Papierkorb:** Abgelaufene Aufnahmen landen zuerst im Papierkorb und lassen sich dort bis zur endgültigen Löschung wiederherstellen (Nachfrist einstellbar, Standard 14 Tage). Aufnahmen lassen sich als „Dauerhaft behalten“ markieren; der Reiter „Läuft bald ab“ und ein Hinweis in der Liste warnen vor der Löschung. (#10)
 - **Info-Dialog:** Der Knopf „Info“ oben rechts erklärt, was der Meeting Recorder kann, zeigt die laufende Version und dieses Changelog. Ein Punkt am Knopf weist auf eine neue Version hin.
 
 ### Intern

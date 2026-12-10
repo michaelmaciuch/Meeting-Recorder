@@ -88,6 +88,7 @@ public class RecordingController {
     private final bbbbot.processing.ProcessingQueueService processingQueue;
     private final bbbbot.recording.SpeakerNamingService speakerNaming;
     private final bbbbot.storage.FileStore store;
+    private final bbbbot.recording.RetentionPolicy retentionPolicy;
 
     public RecordingController(AccessService access, RecordingRepo recordingRepo,
                                RecordingSegmentRepo segmentRepo, SummaryRepo summaryRepo,
@@ -131,6 +132,7 @@ public class RecordingController {
         this.processingQueue = processingQueue;
         this.speakerNaming = speakerNaming;
         this.store = store;
+        this.retentionPolicy = new bbbbot.recording.RetentionPolicy(settings);
     }
 
     // ---------------------------------------------------------------- Upload
@@ -366,10 +368,11 @@ public class RecordingController {
                                          @RequestParam(required = false) String source,
                                          @RequestParam(required = false) String owner,
                                          @RequestParam(required = false) String sort,
-                                         @RequestParam(required = false) String dir) {
+                                         @RequestParam(required = false) String dir,
+                                         @RequestParam(required = false) String retention) {
         AppUser user = CurrentUser.get();
         Page<Recording> found = recordingSearch.search(user.getId(),
-                requireFilter(q, tag, content, from, to, source, owner),
+                requireFilter(q, tag, content, from, to, source, owner, retention),
                 requireSort(sort, dir), Pageable.unpaged());
         return toViews(found.getContent(), user);
     }
@@ -392,7 +395,8 @@ public class RecordingController {
                                        @RequestParam(required = false) String sort,
                                        @RequestParam(required = false) String dir,
                                        @RequestParam(defaultValue = "0") int page,
-                                       @RequestParam(defaultValue = "0") int size) {
+                                       @RequestParam(defaultValue = "0") int size,
+                                       @RequestParam(required = false) String retention) {
         AppUser user = CurrentUser.get();
         if (page < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Seitennummer darf nicht negativ sein");
@@ -403,7 +407,7 @@ public class RecordingController {
         }
         int pageSize = size <= 0 ? DEFAULT_PAGE_SIZE : size;
         Page<Recording> found = recordingSearch.search(user.getId(),
-                requireFilter(q, tag, content, from, to, source, owner),
+                requireFilter(q, tag, content, from, to, source, owner, retention),
                 requireSort(sort, dir), PageRequest.of(page, pageSize));
         return new Dtos.RecordingPageView(toViews(found.getContent(), user), found.getNumber(),
                 pageSize, found.getTotalElements(), found.getTotalPages(), found.hasNext());
@@ -423,11 +427,21 @@ public class RecordingController {
                 .toList();
     }
 
-    /** Filterbild aus den Rohwerten; eine unverstaendliche Angabe ist ein 400. */
-    private static bbbbot.recording.RecordingFilter requireFilter(
-            String q, String tag, boolean content, String from, String to, String source, String owner) {
+    /**
+     * Filterbild aus den Rohwerten; eine unverstaendliche Angabe ist ein 400.
+     *
+     * @param retention {@code active} (Standard), {@code expiring} oder {@code trash}
+     */
+    private bbbbot.recording.RecordingFilter requireFilter(
+            String q, String tag, boolean content, String from, String to, String source, String owner,
+            String retention) {
         try {
-            return bbbbot.recording.RecordingFilter.of(q, tag, content, from, to, source, owner);
+            bbbbot.recording.RetentionPolicy.Rules rules = retentionPolicy.rules();
+            return bbbbot.recording.RecordingFilter.of(q, tag, content, from, to, source, owner)
+                    .withRetention(bbbbot.recording.RecordingFilter.Retention.parse(retention),
+                            rules.active()
+                                    ? bbbbot.recording.RetentionPolicy.expiringStartBefore(rules, Instant.now())
+                                    : null);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
@@ -445,9 +459,10 @@ public class RecordingController {
     private List<Dtos.RecordingView> toViews(List<Recording> recordings, AppUser user) {
         Map<UUID, List<String>> tags = tagService.tagsOf(recordings);
         Map<UUID, AccessService.Permissions> permissions = access.permissions(recordings, user);
+        bbbbot.recording.RetentionPolicy.Rules rules = retentionPolicy.rules();
         return recordings.stream()
                 .map(r -> toView(r, user, tags.getOrDefault(r.getId(), List.of()),
-                        permissions.getOrDefault(r.getId(), AccessService.Permissions.NONE)))
+                        permissions.getOrDefault(r.getId(), AccessService.Permissions.NONE), rules))
                 .toList();
     }
 
@@ -495,6 +510,35 @@ public class RecordingController {
         AppUser user = CurrentUser.get();
         Recording recording = access.requireWritable(id, user);
         recording.setTitle(requireTitle(request.title()));
+        return toView(recordingRepo.save(recording), user);
+    }
+
+    /**
+     * "Dauerhaft behalten" setzen oder entfernen (#10) - wer bearbeiten darf.
+     * Behaltene Aufnahmen nimmt die Aufbewahrung nicht in den Papierkorb.
+     */
+    @PutMapping("/{id}/keep")
+    public Dtos.RecordingView keep(@PathVariable UUID id, @RequestBody Dtos.KeepRequest request) {
+        AppUser user = CurrentUser.get();
+        Recording recording = access.requireWritable(id, user);
+        recording.setKeepForever(request.keep());
+        return toView(recordingRepo.save(recording), user);
+    }
+
+    /**
+     * Aus dem Papierkorb zurueckholen (nur Besitzer). Die Aufbewahrungsfrist
+     * beginnt von vorn - sonst laege die Aufnahme beim naechsten Lauf wieder
+     * im Papierkorb. Freigaben gelten wieder.
+     */
+    @PostMapping("/{id}/restore")
+    public Dtos.RecordingView restore(@PathVariable UUID id) {
+        AppUser user = CurrentUser.get();
+        Recording recording = access.requireOwner(id, user);
+        if (recording.getTrashedAt() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Die Aufnahme liegt nicht im Papierkorb");
+        }
+        recording.setTrashedAt(null);
+        recording.setRetentionFrom(Instant.now());
         return toView(recordingRepo.save(recording), user);
     }
 
@@ -1154,14 +1198,22 @@ public class RecordingController {
     }
 
     private Dtos.RecordingView toView(Recording recording, AppUser user, List<String> tags) {
-        return toView(recording, user, tags, access.permissions(recording, user));
+        return toView(recording, user, tags, access.permissions(recording, user), retentionPolicy.rules());
     }
 
     private Dtos.RecordingView toView(Recording recording, AppUser user, List<String> tags,
-                                      AccessService.Permissions permissions) {
+                                      AccessService.Permissions permissions,
+                                      bbbbot.recording.RetentionPolicy.Rules rules) {
         AppUser owner = userRepo.findById(recording.getOwnerId()).orElse(null);
         return Dtos.RecordingView.of(recording, recording.getOwnerId().equals(user.getId()), owner, tags,
-                permissions);
+                permissions).withRetention(retentionView(recording, rules));
+    }
+
+    private static Dtos.RetentionView retentionView(Recording r, bbbbot.recording.RetentionPolicy.Rules rules) {
+        return new Dtos.RetentionView(r.isKeepForever(),
+                bbbbot.recording.RetentionPolicy.expiresAt(r, rules),
+                bbbbot.recording.RetentionPolicy.expiringSoon(r, rules, Instant.now()),
+                r.getTrashedAt(), bbbbot.recording.RetentionPolicy.purgeAt(r, rules));
     }
 
     private Dtos.ShareView toShareView(ShareGrant grant) {

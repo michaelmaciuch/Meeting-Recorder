@@ -385,6 +385,21 @@ export const de = {
   },
 
   recordings: {
+    tabExpiring: 'Läuft bald ab',
+    tabExpiringHint: 'Aufnahmen, die demnächst wegen der Aufbewahrungsfrist in den Papierkorb wandern',
+    tabTrash: 'Papierkorb',
+    tabTrashHint: 'Abgelaufene eigene Aufnahmen – bis zur endgültigen Löschung wiederherstellbar',
+    trashIntro:
+      'Hier liegen eigene Aufnahmen, deren Aufbewahrungsfrist abgelaufen ist. Freigaben ruhen, solange sie im Papierkorb liegen. Nach der Nachfrist werden sie endgültig gelöscht.',
+    expiringIntro:
+      'Diese Aufnahmen wandern bald wegen der Aufbewahrungsfrist in den Papierkorb. Was bleiben soll, auf der Aufnahme-Seite als „Dauerhaft behalten“ markieren.',
+    trashEmpty: 'Der Papierkorb ist leer.',
+    expiringEmpty: 'Keine Aufnahme läuft in nächster Zeit ab.',
+    expiresOn: 'läuft ab am {{date}}',
+    expiresHint: 'Danach wandert die Aufnahme in den Papierkorb. „Dauerhaft behalten“ verhindert das.',
+    purgeOn: 'endgültig weg am {{date}}',
+    restore: 'Wiederherstellen',
+    restored: '„{{title}}“ ist wiederhergestellt; die Aufbewahrungsfrist beginnt von vorn.',
     heading: 'Aufnahmen',
     captureButton: 'Bildschirm aufnehmen',
     uploadButton: 'Aufnahme hochladen',
@@ -922,6 +937,14 @@ export const de = {
   },
 
   recordingDetail: {
+    retention: 'Aufbewahrung',
+    retentionUntil: 'bis {{date}}, danach Papierkorb',
+    retentionKept: 'dauerhaft',
+    retentionUnlimited: 'unbegrenzt',
+    keepForever: 'Dauerhaft behalten',
+    keepHint: 'Die Aufbewahrungsfrist gilt für diese Aufnahme nicht – sie wird nie automatisch gelöscht.',
+    trashBanner:
+      'Diese Aufnahme liegt im Papierkorb, weil ihre Aufbewahrungsfrist abgelaufen ist. Sie wird am {{date}} endgültig gelöscht; Freigaben ruhen bis dahin.',
     fallbackTitle: 'Aufnahme vom {{date}}',
     titleLabel: 'Name der Aufnahme',
     loading: 'Aufnahme wird geladen…',
@@ -1403,6 +1426,12 @@ export const de = {
     usersRunningNone: 'Derzeit läuft keine Aufnahme – Wartungsarbeiten sind unkritisch.',
     usersUntitled: 'ohne Titel',
     keyHelp: {
+      cleanupOlderThanDays:
+        'Nach so vielen Tagen wandern Aufnahmen in den Papierkorb. Als „Dauerhaft behalten“ markierte Aufnahmen sind ausgenommen; eine wiederhergestellte bekommt die volle Frist von vorn.',
+      cleanupTrashDays:
+        'So lange bleiben abgelaufene Aufnahmen im Papierkorb und lassen sich vom Besitzer wiederherstellen, bevor sie endgültig gelöscht werden. 0 = ohne Papierkorb sofort löschen.',
+      cleanupWarnDays:
+        'So viele Tage vor Ablauf kennzeichnet die Aufnahmenliste eine Aufnahme mit „läuft ab am …“ und zeigt sie im Reiter „Läuft bald ab“.',
       llmBedrockRegion:
         'AWS-Region für Bedrock (nur bei provider = bedrock), z. B. eu-central-1. Leer = Region aus der Umgebung (auf AWS automatisch gesetzt). Die Anmeldung läuft über die Standardkette des AWS-SDK – auf ECS die Task-Rolle, es gibt keinen Schlüssel.',
       llmBedrockModel:

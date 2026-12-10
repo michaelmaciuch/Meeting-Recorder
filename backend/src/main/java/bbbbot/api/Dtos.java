@@ -405,7 +405,8 @@ public final class Dtos {
                                 Instant startedAt, Instant endedAt, Long durationMs,
                                 String discardReason, boolean recordVideo, boolean aiAnalysis,
                                 String videoStatus, String source, List<String> tags,
-                                boolean mine, UserView owner, boolean canEdit, boolean canLeave) {
+                                boolean mine, UserView owner, boolean canEdit, boolean canLeave,
+                                RetentionView retention) {
         public static RecordingView of(Recording r, boolean mine, AppUser owner) {
             return of(r, mine, owner, List.of());
         }
@@ -428,9 +429,30 @@ public final class Dtos {
                     r.getVideoStatus() == null ? null : r.getVideoStatus().name(),
                     src.name(), tags == null ? List.of() : tags,
                     mine, owner == null ? null : UserView.of(owner),
-                    mine || permissions.canEdit(), !mine && permissions.canLeave());
+                    mine || permissions.canEdit(), !mine && permissions.canLeave(), null);
+        }
+
+        public RecordingView withRetention(RetentionView retention) {
+            return new RecordingView(id, title, status, meetingUrl, startedAt, endedAt, durationMs,
+                    discardReason, recordVideo, aiAnalysis, videoStatus, source, tags, mine, owner,
+                    canEdit, canLeave, retention);
         }
     }
+
+    /**
+     * Aufbewahrung einer Aufnahme (#10).
+     *
+     * @param keepForever  Frist gilt nicht
+     * @param expiresAt    wann sie in den Papierkorb wandert; null = nie (aus, behalten, schon im Papierkorb)
+     * @param expiringSoon innerhalb der Vorwarnzeit
+     * @param trashedAt    im Papierkorb seit; null = nicht im Papierkorb
+     * @param purgeAt      endgueltige Loeschung aus dem Papierkorb
+     */
+    public record RetentionView(boolean keepForever, Instant expiresAt, boolean expiringSoon,
+                                Instant trashedAt, Instant purgeAt) {}
+
+    /** Kennzeichen "dauerhaft behalten" setzen oder entfernen. */
+    public record KeepRequest(boolean keep) {}
 
     /**
      * Eine Seite der Aufnahmenliste. Die Gesamtzahl gehoert dazu, sonst weiss die

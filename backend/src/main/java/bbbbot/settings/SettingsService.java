@@ -209,6 +209,10 @@ public class SettingsService {
 
     public static final String CLEANUP_ENABLED = "cleanup.enabled";
     public static final String CLEANUP_OLDER_THAN_DAYS = "cleanup.olderThanDays";
+    /** Nachfrist im Papierkorb, bevor endgueltig geloescht wird; 0 = sofort loeschen. */
+    public static final String CLEANUP_TRASH_DAYS = "cleanup.trashDays";
+    /** So viele Tage vor Ablauf weist die Liste auf die anstehende Loeschung hin. */
+    public static final String CLEANUP_WARN_DAYS = "cleanup.warnDays";
 
     /**
      * Systemvorgabe fuer Auswertungen ohne Vorlage: "Freie Struktur" - die KI
@@ -363,6 +367,8 @@ public class SettingsService {
 
         DEFAULTS.put(CLEANUP_ENABLED, "true");
         DEFAULTS.put(CLEANUP_OLDER_THAN_DAYS, "90");
+        DEFAULTS.put(CLEANUP_TRASH_DAYS, "14");
+        DEFAULTS.put(CLEANUP_WARN_DAYS, "7");
     }
 
     /** Art eines Einstellungswerts - steuert Validierung und Eingabefeld im Admin-Bereich. */
@@ -477,6 +483,8 @@ public class SettingsService {
 
         SPECS.put(CLEANUP_ENABLED, SettingSpec.of(SettingType.BOOLEAN));
         SPECS.put(CLEANUP_OLDER_THAN_DAYS, SettingSpec.integer(1, 36_500));
+        SPECS.put(CLEANUP_TRASH_DAYS, SettingSpec.integer(0, 365));
+        SPECS.put(CLEANUP_WARN_DAYS, SettingSpec.integer(0, 365));
     }
 
     private final AppSettingRepo repo;

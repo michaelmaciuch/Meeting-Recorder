@@ -13,6 +13,8 @@ import {
   fetchTranscript,
   processRecording,
   renameRecording,
+  keepRecording,
+  restoreRecording,
   retranscribeRecording,
   setCurrentSummary,
   transcribeRecording,
@@ -378,6 +380,22 @@ export default function RecordingDetailPage() {
     }
   };
 
+  const [retentionBusy, setRetentionBusy] = useState(false);
+
+  /** „Dauerhaft behalten“ umschalten bzw. aus dem Papierkorb holen (#10). */
+  const handleRetention = async (action: 'keep' | 'unkeep' | 'restore') => {
+    setActionError(null);
+    setRetentionBusy(true);
+    try {
+      if (action === 'restore') await dispatch(restoreRecording(id)).unwrap();
+      else await dispatch(keepRecording({ recordingId: id, keep: action === 'keep' })).unwrap();
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setRetentionBusy(false);
+    }
+  };
+
   const handleRename = async () => {
     if (titleDraft === null || !titleDraft.trim()) return;
     setActionError(null);
@@ -398,6 +416,27 @@ export default function RecordingDetailPage() {
         <Link to="/recordings">{t('app.nav.recordings')}</Link> <span>/</span>{' '}
         {rec.title ?? t('recordingDetail.fallbackTitle', { date: formatDateTime(rec.startedAt) })}
       </div>
+
+      {rec.retention?.trashedAt && (
+        <div className="alert alert-error trash-banner">
+          <span>
+            {t('recordingDetail.trashBanner', {
+              date: rec.retention.purgeAt ? formatDateTime(rec.retention.purgeAt) : '–',
+            })}
+          </span>
+          {rec.mine && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={retentionBusy}
+              onClick={() => void handleRetention('restore')}
+            >
+              <Icon name="refresh" />
+              {t('recordings.restore')}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="card detail-head">
         <div className="detail-head-top">
@@ -489,6 +528,33 @@ export default function RecordingDetailPage() {
               <TagEditor recordingId={rec.id} tags={rec.tags} editable={rec.canEdit} />
             </span>
           </div>
+          {rec.retention && !rec.retention.trashedAt && (
+            <div className="meta-row">
+              <span className="meta-label">{t('recordingDetail.retention')}</span>
+              <span className="meta-value retention-value">
+                <span className={rec.retention.expiringSoon ? 'retention-soon' : undefined}>
+                  {rec.retention.keepForever
+                    ? t('recordingDetail.retentionKept')
+                    : rec.retention.expiresAt
+                      ? t('recordingDetail.retentionUntil', {
+                          date: formatDateTime(rec.retention.expiresAt),
+                        })
+                      : t('recordingDetail.retentionUnlimited')}
+                </span>
+                {rec.canEdit && (
+                  <label className="checkbox-field" title={t('recordingDetail.keepHint')}>
+                    <input
+                      type="checkbox"
+                      checked={rec.retention.keepForever}
+                      disabled={retentionBusy}
+                      onChange={(e) => void handleRetention(e.target.checked ? 'keep' : 'unkeep')}
+                    />
+                    {t('recordingDetail.keepForever')}
+                  </label>
+                )}
+              </span>
+            </div>
+          )}
           {rec.discardReason && (
             <div className="meta-row">
               <span className="meta-label">{t('recordingDetail.discarded')}</span>

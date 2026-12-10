@@ -69,11 +69,14 @@ public class AccessService {
 
     public boolean canRead(Recording recording, AppUser user) {
         if (isOwner(recording, user)) return true;
+        // Im Papierkorb ruhen Freigaben: Nur der Besitzer sieht die Aufnahme noch (#10)
+        if (recording.getTrashedAt() != null) return false;
         return shareRepo.hasAccess(recording.getId(), user.getId());
     }
 
     public boolean canWrite(Recording recording, AppUser user) {
         if (isOwner(recording, user)) return true;
+        if (recording.getTrashedAt() != null) return false;
         return shareRepo.findGrantsFor(List.of(recording.getId()), user.getId()).stream()
                 .anyMatch(ShareGrant::isCanWrite);
     }

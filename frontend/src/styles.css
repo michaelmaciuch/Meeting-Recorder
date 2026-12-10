@@ -3332,3 +3332,31 @@ tbody tr:hover {
 .about-changelog h3 {
   font-size: 1rem;
 }
+
+/* ===== Aufbewahrung (#10) ===== */
+.filter-tabs-spacer {
+  flex: 1;
+}
+
+.filter-tab .icon {
+  vertical-align: -0.12em;
+}
+
+.retention-value {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.retention-soon {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.trash-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}

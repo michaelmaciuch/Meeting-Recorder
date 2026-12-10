@@ -7,6 +7,7 @@ import {
   fetchRecordingOwners,
   fetchRecordings,
   fetchTagCounts,
+  restoreRecording,
 } from '../store/recordingsSlice';
 import type {
   OwnerFilter,
@@ -23,7 +24,8 @@ import ScreenRecordDialog from '../components/ScreenRecordDialog';
 import { errorMessage } from '../api/client';
 import { formatDateTime, formatDuration } from '../utils/format';
 import { useI18n } from '../i18n';
-import type { RecordingSource } from '../types';
+import type { RecordingSource, RecordingView, RetentionFilter } from '../types';
+import Icon from '../components/Icon';
 
 /** Zuordnung Besitzerfilter → Übersetzungsschlüssel (Beschriftung kommt aus common). */
 const OWNER_TABS: {
@@ -80,6 +82,12 @@ export default function RecordingsPage() {
   const [sort, setSort] = useState<RecordingSortKey>('date');
   const [dir, setDir] = useState<SortDirection>('desc');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Aufbewahrung (#10): aktive Liste, bald ablaufende oder der Papierkorb
+  const [retention, setRetention] = useState<RetentionFilter>('active');
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [restoreMessage, setRestoreMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
@@ -97,8 +105,9 @@ export default function RecordingsPage() {
       owner: ownerFilter,
       sort,
       dir,
+      retention,
     }),
-    [debouncedSearch, tagFilter, searchContent, from, to, source, ownerFilter, sort, dir],
+    [debouncedSearch, tagFilter, searchContent, from, to, source, ownerFilter, sort, dir, retention],
   );
 
   /** Erste Seite neu laden – bei jeder Änderung an Suche, Filter oder Sortierung. */
@@ -125,6 +134,22 @@ export default function RecordingsPage() {
   const extraFilterActive = dateFilterActive || source !== '' || ownerFilter !== 'all';
   const searchActive = debouncedSearch.trim().length > 0 || tagFilter !== null || extraFilterActive;
   const initialLoading = loading && items.length === 0;
+
+  const handleRestore = async (rec: RecordingView) => {
+    setRestoringId(rec.id);
+    setRestoreMessage(null);
+    try {
+      await dispatch(restoreRecording(rec.id)).unwrap();
+      setRestoreMessage({
+        kind: 'success',
+        text: t('recordings.restored', { title: rec.title ?? formatDateTime(rec.startedAt) }),
+      });
+    } catch (e) {
+      setRestoreMessage({ kind: 'error', text: errorMessage(e) });
+    } finally {
+      setRestoringId(null);
+    }
+  };
 
   const resetFilters = () => {
     setFrom('');
@@ -196,12 +221,32 @@ export default function RecordingsPage() {
           <button
             key={tab.key}
             type="button"
-            className={`filter-tab${ownerFilter === tab.key ? ' active' : ''}`}
-            onClick={() => setOwnerFilter(tab.key)}
+            className={`filter-tab${retention === 'active' && ownerFilter === tab.key ? ' active' : ''}`}
+            onClick={() => {
+              setOwnerFilter(tab.key);
+              setRetention('active');
+            }}
           >
             {t(tab.labelKey)}
           </button>
         ))}
+        <span className="filter-tabs-spacer" />
+        <button
+          type="button"
+          className={`filter-tab${retention === 'expiring' ? ' active' : ''}`}
+          title={t('recordings.tabExpiringHint')}
+          onClick={() => setRetention('expiring')}
+        >
+          {t('recordings.tabExpiring')}
+        </button>
+        <button
+          type="button"
+          className={`filter-tab${retention === 'trash' ? ' active' : ''}`}
+          title={t('recordings.tabTrashHint')}
+          onClick={() => setRetention('trash')}
+        >
+          <Icon name="trash" /> {t('recordings.tabTrash')}
+        </button>
       </div>
 
       <div className="search-bar">
@@ -341,13 +386,22 @@ export default function RecordingsPage() {
       {cleanupResult && <Alert kind="success">{cleanupResult}</Alert>}
       {cleanupError && <Alert kind="error">{cleanupError}</Alert>}
       {error && <Alert kind="error">{error}</Alert>}
+      {restoreMessage && <Alert kind={restoreMessage.kind}>{restoreMessage.text}</Alert>}
+      {retention === 'trash' && <p className="muted">{t('recordings.trashIntro')}</p>}
+      {retention === 'expiring' && <p className="muted">{t('recordings.expiringIntro')}</p>}
       {/* Spinner nur beim ersten Laden: Während des Tippens bleibt die Liste
           stehen, statt bei jedem Tastendruck weggeblendet zu werden. */}
       {initialLoading && <Spinner label={t('recordings.loading')} />}
       {!initialLoading && loading && <p className="muted">{t('recordings.searching')}</p>}
       {!loading && items.length === 0 && (
         <p className="muted">
-          {searchActive ? t('recordings.noMatch') : t('recordings.empty')}
+          {retention === 'trash'
+            ? t('recordings.trashEmpty')
+            : retention === 'expiring'
+              ? t('recordings.expiringEmpty')
+              : searchActive
+                ? t('recordings.noMatch')
+                : t('recordings.empty')}
           {searchActive && !searchContent && <> {t('recordings.contentHint')}</>}
         </p>
       )}
@@ -381,6 +435,16 @@ export default function RecordingsPage() {
                         {rec.source === 'CAPTURE' && (
                           <span className="badge badge-blue">{t('recordings.badgeCapture')}</span>
                         )}
+                        {rec.retention?.expiringSoon && rec.retention.expiresAt && (
+                          <span className="badge badge-orange" title={t('recordings.expiresHint')}>
+                            {t('recordings.expiresOn', { date: formatDateTime(rec.retention.expiresAt) })}
+                          </span>
+                        )}
+                        {rec.retention?.purgeAt && (
+                          <span className="badge badge-red">
+                            {t('recordings.purgeOn', { date: formatDateTime(rec.retention.purgeAt) })}
+                          </span>
+                        )}
                         {rec.tags.length > 0 && (
                           <span className="row-tags">
                             {rec.tags.map((tag) => (
@@ -408,7 +472,18 @@ export default function RecordingsPage() {
                               name: rec.owner?.displayName ?? t('common.unknown'),
                             })}
                       </td>
-                      <td>
+                      <td className="row-actions">
+                        {rec.retention?.trashedAt && rec.mine && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            disabled={restoringId === rec.id}
+                            onClick={() => void handleRestore(rec)}
+                          >
+                            <Icon name="refresh" />
+                            {t('recordings.restore')}
+                          </button>
+                        )}
                         <Link className="btn btn-ghost btn-sm" to={`/recordings/${rec.id}`}>
                           {t('common.details')}
                         </Link>

@@ -16,6 +16,7 @@ import type {
   TagCountView,
   TranscriptView,
   UserView,
+  RetentionFilter,
 } from '../types';
 
 /** Besitzerfilter: alles, nur eigene, nur geteilte – oder ein bestimmter Nutzer. */
@@ -43,6 +44,8 @@ export interface RecordingFilter {
   owner?: OwnerFilter;
   sort?: RecordingSortKey;
   dir?: SortDirection;
+  /** Aktive Aufnahmen (Standard), bald ablaufende oder der Papierkorb. */
+  retention?: RetentionFilter;
 }
 
 /** Treffer pro Seite – gleiche Vorgabe wie serverseitig. */
@@ -60,6 +63,7 @@ function filterParams(filter: RecordingFilter | undefined): URLSearchParams {
   if (filter?.owner && filter.owner !== 'all') params.set('owner', filter.owner);
   if (filter?.sort) params.set('sort', filter.sort);
   if (filter?.dir) params.set('dir', filter.dir);
+  if (filter?.retention && filter.retention !== 'active') params.set('retention', filter.retention);
   return params;
 }
 
@@ -249,6 +253,34 @@ export const renameRecording = createAsyncThunk<
     return rejectWithValue(errorMessage(e));
   }
 });
+
+/** „Dauerhaft behalten“ setzen oder entfernen. */
+export const keepRecording = createAsyncThunk<
+  RecordingView,
+  { recordingId: string; keep: boolean },
+  { rejectValue: string }
+>('recordings/keep', async ({ recordingId, keep }, { rejectWithValue }) => {
+  try {
+    return await api<RecordingView>(`/api/recordings/${recordingId}/keep`, {
+      method: 'PUT',
+      body: { keep },
+    });
+  } catch (e) {
+    return rejectWithValue(errorMessage(e));
+  }
+});
+
+/** Aus dem Papierkorb zurückholen – die Aufbewahrungsfrist beginnt von vorn. */
+export const restoreRecording = createAsyncThunk<RecordingView, string, { rejectValue: string }>(
+  'recordings/restore',
+  async (recordingId, { rejectWithValue }) => {
+    try {
+      return await api<RecordingView>(`/api/recordings/${recordingId}/restore`, { method: 'POST' });
+    } catch (e) {
+      return rejectWithValue(errorMessage(e));
+    }
+  },
+);
 
 export const fetchRecordingDetail = createAsyncThunk<
   RecordingDetail,
@@ -737,6 +769,19 @@ const recordingsSlice = createSlice({
         const { id, title } = action.payload;
         if (state.detail?.recording.id === id) state.detail.recording.title = title;
         state.items = state.items.map((r) => (r.id === id ? { ...r, title } : r));
+      })
+      .addCase(keepRecording.fulfilled, (state, action) => {
+        const updated = action.payload;
+        if (state.detail?.recording.id === updated.id) state.detail.recording = updated;
+        state.items = state.items.map((r) => (r.id === updated.id ? updated : r));
+      })
+      .addCase(restoreRecording.fulfilled, (state, action) => {
+        const updated = action.payload;
+        if (state.detail?.recording.id === updated.id) state.detail.recording = updated;
+        // Aus der Papierkorb-Ansicht verschwindet sie
+        const before = state.items.length;
+        state.items = state.items.filter((r) => r.id !== updated.id);
+        if (state.items.length < before) state.total = Math.max(0, state.total - 1);
       })
       .addCase(fetchRecordingDetail.pending, (state, action) => {
         if (!action.meta.arg.silent) {

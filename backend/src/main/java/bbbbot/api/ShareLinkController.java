@@ -68,6 +68,7 @@ public class ShareLinkController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Dieser Freigabe-Link ist ungueltig oder abgelaufen"));
         Recording recording = recordingRepo.findById(link.getRecordingId())
+                .filter(r -> r.getTrashedAt() == null || r.getOwnerId().equals(user.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Die freigegebene Aufnahme existiert nicht mehr"));
 

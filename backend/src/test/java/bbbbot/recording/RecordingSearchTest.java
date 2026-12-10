@@ -75,6 +75,42 @@ class RecordingSearchTest {
         em.flush();
     }
 
+    // ------------------------------------------------------------ Aufbewahrung (#10)
+
+    @Test
+    void papierkorbVerschwindetAusListeUndFreigabe() {
+        besprechung.setTrashedAt(JETZT);
+        geteilt.setTrashedAt(JETZT);
+        em.flush();
+
+        assertThat(ids(search.search(ich, RecordingFilter.NONE, RecordingSort.DEFAULT, Pageable.unpaged())))
+                .containsExactly(schulung.getId());
+        // Im Papierkorb nur die eigenen - die des Kollegen sieht nur er
+        RecordingFilter trash = RecordingFilter.NONE.withRetention(RecordingFilter.Retention.TRASH, null);
+        assertThat(ids(search.search(ich, trash, RecordingSort.DEFAULT, Pageable.unpaged())))
+                .containsExactly(besprechung.getId());
+        assertThat(ids(search.search(kollege, trash, RecordingSort.DEFAULT, Pageable.unpaged())))
+                .containsExactly(geteilt.getId());
+    }
+
+    @Test
+    void baldAblaufendeOhneBehalteneUndMitNeuerFrist() {
+        // Grenze: Frist begann vor mehr als 5 Tagen -> trifft schulung (10 Tage), nicht besprechung (1 Tag)
+        RecordingFilter expiring = RecordingFilter.NONE.withRetention(RecordingFilter.Retention.EXPIRING,
+                JETZT.minus(5, ChronoUnit.DAYS));
+        assertThat(ids(search.search(ich, expiring, RecordingSort.DEFAULT, Pageable.unpaged())))
+                .containsExactlyInAnyOrder(schulung.getId());
+
+        schulung.setKeepForever(true);
+        geteilt.setRetentionFrom(JETZT); // aus dem Papierkorb geholt: Frist von vorn
+        em.flush();
+        assertThat(ids(search.search(ich, expiring, RecordingSort.DEFAULT, Pageable.unpaged()))).isEmpty();
+
+        // Aufbewahrung aus: nichts laeuft ab
+        assertThat(ids(search.search(ich, RecordingFilter.NONE.withRetention(RecordingFilter.Retention.EXPIRING, null),
+                RecordingSort.DEFAULT, Pageable.unpaged()))).isEmpty();
+    }
+
     // ------------------------------------------------------------ Sichtbarkeit
 
     @Test

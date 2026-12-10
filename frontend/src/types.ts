@@ -323,7 +323,25 @@ export interface RecordingView {
   canEdit: boolean;
   /** Direkt mit mir geteilt – ich kann die Freigabe selbst wieder entfernen. */
   canLeave: boolean;
+  /** Aufbewahrung (#10); fehlt nur in Antworten, die sie nicht berechnen. */
+  retention?: RetentionView | null;
 }
+
+/** Aufbewahrung einer Aufnahme: behalten, Ablauf, Papierkorb. */
+export interface RetentionView {
+  keepForever: boolean;
+  /** Wann sie in den Papierkorb wandert; null = nie (Aufbewahrung aus, behalten, schon im Papierkorb). */
+  expiresAt: string | null;
+  /** Läuft innerhalb der Vorwarnzeit ab. */
+  expiringSoon: boolean;
+  /** Im Papierkorb seit; null = nicht im Papierkorb. */
+  trashedAt: string | null;
+  /** Endgültige Löschung aus dem Papierkorb. */
+  purgeAt: string | null;
+}
+
+/** Sicht der Aufnahmenliste auf die Aufbewahrung. */
+export type RetentionFilter = 'active' | 'expiring' | 'trash';
 
 export type SegmentStatus =
   | 'RECORDING'

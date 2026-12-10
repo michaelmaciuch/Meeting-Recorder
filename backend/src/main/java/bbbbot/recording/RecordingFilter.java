@@ -40,7 +40,43 @@ public record RecordingFilter(
         /** Eigene, geteilte oder alle Aufnahmen. */
         OwnerScope ownerScope,
         /** Genau dieser Besitzer; null = egal. */
-        UUID ownerId) {
+        UUID ownerId,
+        /** Aktive Aufnahmen, nur bald ablaufende oder der Papierkorb (#10). */
+        Retention retention,
+        /**
+         * Bei {@link Retention#EXPIRING}: Aufnahmen, deren Aufbewahrungsfrist vor
+         * diesem Zeitpunkt begann (siehe {@link RetentionPolicy#expiringStartBefore});
+         * null = Aufbewahrung aus, dann laeuft nichts ab.
+         */
+        Instant expiringStartBefore) {
+
+    /** Sicht auf die Aufbewahrung. */
+    public enum Retention {
+        /** Alles ausser dem Papierkorb (Standard). */
+        ACTIVE,
+        /** Nur Aufnahmen, die innerhalb der Vorwarnzeit ablaufen. */
+        EXPIRING,
+        /** Nur der eigene Papierkorb. */
+        TRASH;
+
+        /** {@code active} (Standard), {@code expiring} oder {@code trash}. */
+        public static Retention parse(String raw) {
+            if (raw == null || raw.isBlank()) return ACTIVE;
+            return switch (raw.trim().toLowerCase(Locale.ROOT)) {
+                case "active" -> ACTIVE;
+                case "expiring" -> EXPIRING;
+                case "trash" -> TRASH;
+                default -> throw new IllegalArgumentException(
+                        "Unbekannte Ansicht: " + raw + " (erlaubt: active, expiring, trash)");
+            };
+        }
+    }
+
+    /** Dasselbe Filterbild mit anderer Aufbewahrungs-Sicht. */
+    public RecordingFilter withRetention(Retention retention, Instant expiringStartBefore) {
+        return new RecordingFilter(text, tagKey, includeContent, from, to, source, ownerScope, ownerId,
+                retention == null ? Retention.ACTIVE : retention, expiringStartBefore);
+    }
 
     /** Wessen Aufnahmen die Liste zeigt. */
     public enum OwnerScope {
@@ -54,7 +90,8 @@ public record RecordingFilter(
 
     /** Kein Filter gesetzt - die ganze Liste. */
     public static final RecordingFilter NONE =
-            new RecordingFilter(null, null, false, null, null, null, OwnerScope.ALL, null);
+            new RecordingFilter(null, null, false, null, null, null, OwnerScope.ALL, null,
+                    Retention.ACTIVE, null);
 
     /**
      * Baut das Filterbild aus den Rohwerten der Anfrage.
@@ -92,7 +129,7 @@ public record RecordingFilter(
             }
         }
         return new RecordingFilter(normalizeText(q), normalizeTag(tag), content,
-                fromInstant, toInstant, parseSource(source), scope, ownerId);
+                fromInstant, toInstant, parseSource(source), scope, ownerId, Retention.ACTIVE, null);
     }
 
     /** Kleingeschrieben und auf {@link RecordingSearch#MAX_QUERY_LENGTH} gekuerzt. */

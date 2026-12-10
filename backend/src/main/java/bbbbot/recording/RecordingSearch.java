@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -120,7 +121,8 @@ public class RecordingSearch {
         Root<Recording> root = criteria.from(Recording.class);
         criteria.select(root.get("ownerId")).distinct(true)
                 .where(cb.and(accessible(cb, criteria, root, userId, groupIdsOf(userId)),
-                        cb.notEqual(root.get("ownerId"), userId)));
+                        cb.notEqual(root.get("ownerId"), userId),
+                        cb.isNull(root.get("trashedAt"))));
         return em.createQuery(criteria).getResultList();
     }
 
@@ -139,6 +141,19 @@ public class RecordingSearch {
         }
         if (filter.ownerId() != null) {
             and.add(cb.equal(root.get("ownerId"), filter.ownerId()));
+        }
+        switch (filter.retention()) {
+            // Papierkorb: nur der eigene - Freigaben ruhen, solange er darin liegt
+            case TRASH -> and.add(cb.and(cb.isNotNull(root.get("trashedAt")),
+                    cb.equal(root.get("ownerId"), userId)));
+            case EXPIRING -> {
+                and.add(cb.isNull(root.get("trashedAt")));
+                and.add(cb.isFalse(root.get("keepForever")));
+                and.add(filter.expiringStartBefore() == null ? cb.disjunction()
+                        : cb.lessThan(cb.coalesce(root.<Instant>get("retentionFrom"), root.<Instant>get("startedAt")),
+                                filter.expiringStartBefore()));
+            }
+            case ACTIVE -> and.add(cb.isNull(root.get("trashedAt")));
         }
         if (filter.from() != null) {
             and.add(cb.greaterThanOrEqualTo(root.get("startedAt"), filter.from()));

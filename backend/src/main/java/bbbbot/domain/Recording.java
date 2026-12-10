@@ -148,6 +148,16 @@ public class Recording {
     @Column(length = 16)
     private String sttLanguage;
 
+    /** Aufbewahrungsfrist gilt nicht (#10). */
+    @Column(nullable = false)
+    private boolean keepForever = false;
+
+    /** Im Papierkorb seit; null = nicht im Papierkorb. */
+    private Instant trashedAt;
+
+    /** Beginn der Aufbewahrungsfrist; null = {@link #startedAt}. */
+    private Instant retentionFrom;
+
     public static Recording start(UUID botSessionId, UUID ownerId, String meetingUrl, String directory,
                                   boolean recordVideo, boolean aiAnalysis, boolean diarize) {
         Recording r = new Recording();
@@ -219,4 +229,13 @@ public class Recording {
     public void setSummaryLanguage(String summaryLanguage) { this.summaryLanguage = summaryLanguage; }
     public String getSttLanguage() { return sttLanguage; }
     public void setSttLanguage(String sttLanguage) { this.sttLanguage = sttLanguage; }
+    public boolean isKeepForever() { return keepForever; }
+    public void setKeepForever(boolean keepForever) { this.keepForever = keepForever; }
+    public Instant getTrashedAt() { return trashedAt; }
+    public void setTrashedAt(Instant trashedAt) { this.trashedAt = trashedAt; }
+    public Instant getRetentionFrom() { return retentionFrom; }
+    public void setRetentionFrom(Instant retentionFrom) { this.retentionFrom = retentionFrom; }
+
+    /** Ab hier zaehlt die Aufbewahrungsfrist. */
+    public Instant retentionStart() { return retentionFrom != null ? retentionFrom : startedAt; }
 }

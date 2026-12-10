@@ -85,16 +85,25 @@ public interface Repositories {
     interface RecordingRepo extends JpaRepository<Recording, UUID> {
         List<Recording> findByOwnerIdOrderByStartedAtDesc(UUID ownerId);
         List<Recording> findByStatusIn(List<Recording.Status> statuses);
-        List<Recording> findByStartedAtBefore(java.time.Instant cutoff);
+        /** Abgelaufen und weder behalten noch schon im Papierkorb (#10). */
+        @Query("""
+            select r from Recording r
+            where r.keepForever = false and r.trashedAt is null
+              and coalesce(r.retentionFrom, r.startedAt) < :cutoff
+            """)
+        List<Recording> findExpired(@Param("cutoff") java.time.Instant cutoff);
+
+        /** Laenger als die Nachfrist im Papierkorb. */
+        List<Recording> findByTrashedAtBefore(java.time.Instant cutoff);
         List<Recording> findBySourceAndStatus(Recording.Source source, Recording.Status status);
 
         @Query("""
-            select distinct r from Recording r where r.ownerId = :userId
+            select distinct r from Recording r where r.trashedAt is null and (r.ownerId = :userId
               or r.id in (select s.recordingId from ShareGrant s where s.granteeUserId = :userId)
               or r.id in (select s.recordingId from ShareGrant s where s.granteeGroupId in
                   (select m.groupId from GroupMember m where m.userId = :userId))
               or r.id in (select s.recordingId from ShareGrant s where s.granteeGroupId in
-                  (select g.id from UserGroup g where g.ownerId = :userId))
+                  (select g.id from UserGroup g where g.ownerId = :userId)))
             order by r.startedAt desc
             """)
         List<Recording> findAllAccessibleBy(@Param("userId") UUID userId);

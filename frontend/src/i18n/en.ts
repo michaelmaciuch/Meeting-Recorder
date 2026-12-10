@@ -380,6 +380,21 @@ export const en: typeof de = {
   },
 
   recordings: {
+    tabExpiring: 'Expiring soon',
+    tabExpiringHint: 'Recordings that will soon move to the trash because of the retention period',
+    tabTrash: 'Trash',
+    tabTrashHint: 'Your expired recordings – can be restored until they are deleted for good',
+    trashIntro:
+      'Your recordings whose retention period has run out. Shares are suspended while they are in the trash. After the grace period they are deleted for good.',
+    expiringIntro:
+      'These recordings will soon move to the trash because of the retention period. Mark what should stay as "Keep permanently" on the recording page.',
+    trashEmpty: 'The trash is empty.',
+    expiringEmpty: 'No recording expires any time soon.',
+    expiresOn: 'expires on {{date}}',
+    expiresHint: 'After that the recording moves to the trash. "Keep permanently" prevents this.',
+    purgeOn: 'gone for good on {{date}}',
+    restore: 'Restore',
+    restored: '"{{title}}" has been restored; the retention period starts over.',
     heading: 'Recordings',
     captureButton: 'Record screen',
     uploadButton: 'Upload recording',
@@ -898,6 +913,14 @@ export const en: typeof de = {
   },
 
   recordingDetail: {
+    retention: 'Retention',
+    retentionUntil: 'until {{date}}, then trash',
+    retentionKept: 'permanent',
+    retentionUnlimited: 'unlimited',
+    keepForever: 'Keep permanently',
+    keepHint: 'The retention period does not apply to this recording – it is never deleted automatically.',
+    trashBanner:
+      'This recording is in the trash because its retention period has run out. It will be deleted for good on {{date}}; shares are suspended until then.',
     fallbackTitle: 'Recording from {{date}}',
     titleLabel: 'Recording name',
     loading: 'Loading recording…',
@@ -1373,6 +1396,12 @@ export const en: typeof de = {
     usersRunningNone: 'No recording is running – maintenance is safe.',
     usersUntitled: 'untitled',
     keyHelp: {
+      cleanupOlderThanDays:
+        'After this many days recordings move to the trash. Recordings marked "Keep permanently" are exempt; a restored one gets the full period again.',
+      cleanupTrashDays:
+        'How long expired recordings stay in the trash, where their owner can restore them, before they are deleted for good. 0 = delete right away without a trash.',
+      cleanupWarnDays:
+        'This many days before expiry the recordings list marks a recording with "expires on …" and shows it on the "Expiring soon" tab.',
       llmBedrockRegion:
         'AWS region for Bedrock (only with provider = bedrock), e.g. eu-central-1. Empty = region from the environment (set automatically on AWS). Signing in uses the AWS SDK default chain – the task role on ECS, there is no key.',
       llmBedrockModel:

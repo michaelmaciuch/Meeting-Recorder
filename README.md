@@ -772,6 +772,21 @@ akzeptieren nur die Standard-Temperatur. Lehnt ein Modell `temperature`,
 Anfrage sofort ohne diesen Parameter und merkt sich das je Modell bis zum
 Neustart.
 
+## Aufbewahrung und Papierkorb
+
+`cleanup.enabled` / `cleanup.olderThanDays` (Standard: an, 90 Tage) begrenzen,
+wie lange Aufnahmen liegen bleiben. Abgelaufene Aufnahmen wandern zuerst in den
+**Papierkorb** (`cleanup.trashDays`, Standard 14, 0 = sofort löschen): Dort
+sieht sie nur noch der Besitzer, Freigaben und Freigabe-Links ruhen, und
+**Wiederherstellen** holt sie zurück — mit voller Frist von vorn. Danach wird
+endgültig gelöscht. Als **Dauerhaft behalten** markierte Aufnahmen (Besitzer
+oder Schreibrecht, auf der Aufnahme-Seite) nimmt die Aufbewahrung nie in den
+Papierkorb. `cleanup.warnDays` (Standard 7) Tage vor Ablauf zeigt die Liste
+„läuft ab am …“, der Reiter **Läuft bald ab** sammelt diese Aufnahmen. Ist die
+Aufbewahrung aus, ruht auch der Papierkorb. API: `retention=active|expiring|trash`
+an `GET /api/recordings[/page]`, `PUT /api/recordings/{id}/keep`,
+`POST /api/recordings/{id}/restore`.
+
 ## Fassungen der Zusammenfassung
 
 Eine erneute Auswertung **ersetzt die Zusammenfassung nicht**, sondern legt eine

@@ -153,7 +153,9 @@ public class PublicShareController {
 
     /** Zur Aufnahme des Links; sie kann inzwischen geloescht worden sein. */
     private Recording requireRecording(ShareLink link) {
+        // Im Papierkorb ruhen auch Freigabe-Links (#10)
         return recordingRepo.findById(link.getRecordingId())
+                .filter(r -> r.getTrashedAt() == null)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Die freigegebene Aufnahme existiert nicht mehr"));
     }
