@@ -5,7 +5,7 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
-## Unreleased
+## 1.6.0 – 2026-12-10
 
 ### Added
 - **Email notifications:** when the analysis of a recording is ready or finally fails, its owner receives an email with a link to the recording – in German or English, depending on the account language. Admins set up sending via SMTP (Amazon SES works too), and every user can turn the emails off under "Account". (#4)

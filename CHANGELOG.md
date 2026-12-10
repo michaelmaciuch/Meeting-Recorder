@@ -6,7 +6,7 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
-## Unveröffentlicht
+## 1.6.0 – 10.12.2026
 
 ### Neu
 - **E-Mail-Benachrichtigung:** Ist die Auswertung einer Aufnahme fertig oder scheitert sie endgültig, bekommt der Besitzer eine Mail mit Link zur Aufnahme – auf Deutsch oder Englisch, je nach Sprache des Kontos. Admins richten den Versand per SMTP ein (auch Amazon SES), jeder Nutzer kann die Mails unter „Konto“ für sich abschalten. (#4)
