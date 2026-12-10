@@ -6,7 +6,7 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
-## Unveröffentlicht
+## 1.7.0 – 10.12.2026
 
 ### Neu
 - **Webhook-Benachrichtigung:** Ist eine Auswertung fertig oder scheitert sie endgültig, geht zusätzlich zur Mail eine Nachricht an Mattermost, Slack, Microsoft Teams oder ein eigenes Skript (JSON). Admins richten ein installationsweites Ziel ein, Nutzer auf Wunsch ein eigenes unter „Konto“. Ohne ausdrückliche Freigabe gehen nur Ereignis, Aufnahme-ID und Link hinaus; mit Secret sind die Aufrufe per HMAC signiert. Ziele der Nutzer sind gegen interne Adressen abgesichert. (#40)

@@ -5,7 +5,7 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
-## Unreleased
+## 1.7.0 – 2026-12-10
 
 ### Added
 - **Webhook notifications:** when an analysis is ready or finally fails, a message goes to Mattermost, Slack, Microsoft Teams or your own script (JSON) in addition to the email. Admins set up an installation-wide target, and users can add their own under "Account". Unless explicitly allowed, only event, recording ID and link are sent; with a secret, calls are signed with HMAC. User targets are protected against internal addresses. (#40)
