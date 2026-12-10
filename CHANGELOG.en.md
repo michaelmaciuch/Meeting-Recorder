@@ -5,6 +5,11 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## 1.7.6 – 2026-12-10
+
+### Fixed
+- **Greeting still named `!rec delete`:** If the older default notice (“Automatische Audioaufzeichnung wurde gestartet …”) was still stored, the delete command stayed. The notice now always names `!rec help`: a stored text containing `${STOP}` or `${DELETE}` is replaced by the default notice. The link to end the recording stays.
+
 ## 1.7.5 – 2026-12-10
 
 ### Fixed

@@ -6,6 +6,11 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## 1.7.6 – 10.12.2026
+
+### Behoben
+- **Begrüßung nannte weiter `!rec delete`:** War noch der ältere Standard-Hinweis („Automatische Audioaufzeichnung wurde gestartet …“) gespeichert, blieb es beim Löschbefehl. Der Hinweis nennt jetzt immer `!rec help`: Ein gespeicherter Text mit `${STOP}` oder `${DELETE}` wird durch den Standard-Hinweis ersetzt. Der Link zum Beenden bleibt.
+
 ## 1.7.5 – 10.12.2026
 
 ### Behoben

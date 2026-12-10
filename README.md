@@ -9,7 +9,7 @@ Optional lässt sich eine **BigBlueButton-Anbindung** einschalten
 (`BBB_ON=true`, siehe [BigBlueButton-Anbindung](#bigbluebutton-anbindung-optional-bbb_on)):
 Dann treten Bots Meeting-Räumen bei und zeichnen sie selbst auf.
 
-**Version 1.7.5.** Das Docker-Image heißt jetzt
+**Version 1.7.6.** Das Docker-Image heißt jetzt
 [`posiuke/meeting-recorder`](https://hub.docker.com/r/posiuke/meeting-recorder);
 das frühere `posiuke/bbb-recorder` wird nicht mehr gepflegt (Umstieg siehe
 [Schnellstart](#schnellstart-docker-compose)).
@@ -466,8 +466,9 @@ Zuverlässigkeit:
   lassen schaltet sie ab.
 
 Im Aufnahme-Hinweis (`bot.warnMessage`) stehen die Platzhalter `${PAUSE}`,
-`${RESUME}`, `${DELETE}`, `${START}` und `${HELP}` zur Verfügung. `${STOP}`
-aus früher angepassten Meldungen zeigt jetzt auf `!rec delete`.
+`${RESUME}`, `${START}` und `${HELP}` zur Verfügung. Den Löschbefehl nennt der
+Hinweis bewusst nicht (er verleitet zum Fehlgriff): Enthält ein Text noch
+`${DELETE}` oder `${STOP}`, schreibt der Bot stattdessen den Standard-Hinweis.
 
 Auf der Bots-Seite gibt es dazu die Knöpfe „Pausieren“/„Fortsetzen“
 (`POST /api/bots/{sessionId}/recording/pause` bzw. `/resume`). Der Bot meldet
