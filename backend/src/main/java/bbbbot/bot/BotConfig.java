@@ -116,14 +116,8 @@ public record BotConfig(
      * Ohne Link verschwindet der Platzhalter.
      */
     public String buildWarnMessage(String marker, String stopUrl) {
-        // ${STOP} meinte frueher das Schluesselwort STOPRECORDING, das sofort
-        // verwarf. Heute fuehrt es zum Menue-Befehl "Loeschen" (mit Rueckfrage) -
-        // so stimmt auch eine frueher angepasste Meldung weiter.
         ChatMenuTexts texts = chatTexts();
-        String msg = warnMessage
-                .replace("${STOP}", texts.cmd("delete"))
-                .replace("${CHAT_STOP_MESSAGE}", texts.cmd("delete"))
-                .replace("${DELETE}", texts.cmd("delete"))
+        String msg = effectiveWarnMessage()
                 .replace("${START}", texts.cmd("start"))
                 .replace("${PAUSE}", texts.cmd("pause"))
                 .replace("${RESUME}", texts.cmd("resume"))
@@ -138,5 +132,27 @@ public record BotConfig(
             msg = msg + " Ohne Chat-Nachricht beenden und verwerfen: " + stopUrl;
         }
         return msg + " [" + marker + "]";
+    }
+
+    /** Platzhalter, die im Hinweis zum Loeschbefehl fuehren wuerden. */
+    private static final java.util.List<String> DELETE_PLACEHOLDERS =
+            java.util.List.of("${STOP}", "${CHAT_STOP_MESSAGE}", "${DELETE}");
+
+    /**
+     * Der Aufnahme-Hinweis nennt nie den Loeschbefehl, sondern die Hilfe (Vorgabe
+     * seit 1.7.4): Ein Hinweis zum Loeschen verleitet zum Fehlgriff. Enthaelt der
+     * gespeicherte Text noch einen Loesch-Platzhalter (alte Standardtexte oder
+     * frueher angepasste Meldungen), gilt stattdessen der Standardtext.
+     */
+    String effectiveWarnMessage() {
+        String msg = warnMessage == null || warnMessage.isBlank()
+                ? SettingsService.DEFAULT_WARN_MESSAGE : warnMessage;
+        if (DELETE_PLACEHOLDERS.stream().anyMatch(msg::contains)) {
+            org.slf4j.LoggerFactory.getLogger(BotConfig.class).warn(
+                    "bot.warnMessage enthaelt einen Loesch-Platzhalter (${STOP}/${DELETE}) - "
+                    + "verwende den Standard-Hinweis mit ${HELP}. Bitte den Text in den Admin-Einstellungen anpassen.");
+            return SettingsService.DEFAULT_WARN_MESSAGE;
+        }
+        return msg;
     }
 }

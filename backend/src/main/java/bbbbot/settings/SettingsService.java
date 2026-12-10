@@ -299,7 +299,11 @@ public class SettingsService {
         dieselben Nummern, dieselbe Reihenfolge
         - ist ein Satz bereits korrekt, gib ihn unveraendert zurueck""";
 
-    private static final String DEFAULT_WARN_MESSAGE =
+    /**
+     * Standard-Aufnahmehinweis. Nennt bewusst NICHT den Loeschbefehl, sondern die
+     * Hilfe (Vorgabe seit 1.7.4) - siehe BotConfig#buildWarnMessage.
+     */
+    public static final String DEFAULT_WARN_MESSAGE =
         "Diese Sitzung wird aufgezeichnet. Der Bot lässt sich über den Chat steuern – "
         + "alle Befehle zeigt ${HELP}, pausieren mit ${PAUSE}.";
 

@@ -127,9 +127,9 @@ class ChatCommandTest {
     @Test
     void hinweisNenntDieMenueBefehle() {
         BotConfig c = new BotConfig("S", "T", true,
-                "Aufnahme läuft. ${PAUSE} pausiert, ${DELETE} löscht, ${HELP} hilft.", 1, 5000, true, 3,
+                "Aufnahme läuft. ${PAUSE} pausiert, ${RESUME} setzt fort, ${HELP} hilft.", 1, 5000, true, 3,
                 1000, 2.0, 10, 1000, false, "", false, "!rec", false);
         assertThat(c.buildWarnMessage("RECabc"))
-                .isEqualTo("Aufnahme läuft. !rec pause pausiert, !rec delete löscht, !rec help hilft. [RECabc]");
+                .isEqualTo("Aufnahme läuft. !rec pause pausiert, !rec resume setzt fort, !rec help hilft. [RECabc]");
     }
 }

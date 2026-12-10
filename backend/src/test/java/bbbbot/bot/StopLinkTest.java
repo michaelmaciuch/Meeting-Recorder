@@ -40,25 +40,25 @@ class StopLinkTest {
 
     @Test
     void linkErsetztDenPlatzhalter() {
-        BotConfig c = config("Aufnahme laeuft. ${STOP} oder anonym: ${STOP_URL}", true, "https://rec.intern");
+        BotConfig c = config("Aufnahme laeuft. ${HELP} oder anonym: ${STOP_URL}", true, "https://rec.intern");
         assertThat(c.buildWarnMessage("RECabc", "https://rec.intern/stop/T"))
-                .isEqualTo("Aufnahme laeuft. !rec delete oder anonym: https://rec.intern/stop/T [RECabc]");
+                .isEqualTo("Aufnahme laeuft. !rec help oder anonym: https://rec.intern/stop/T [RECabc]");
     }
 
     /** Eine frueher angepasste Meldung ohne Platzhalter verliert den Link nicht. */
     @Test
     void ohnePlatzhalterWirdDerLinkAngehaengt() {
-        BotConfig c = config("Aufnahme laeuft. Verhindern mit ${STOP}", true, "https://rec.intern");
+        BotConfig c = config("Aufnahme laeuft. Befehle: ${HELP}", true, "https://rec.intern");
         assertThat(c.buildWarnMessage("RECabc", "https://rec.intern/stop/T"))
-                .isEqualTo("Aufnahme laeuft. Verhindern mit !rec delete"
+                .isEqualTo("Aufnahme laeuft. Befehle: !rec help"
                         + " Ohne Chat-Nachricht beenden und verwerfen: https://rec.intern/stop/T [RECabc]");
     }
 
     @Test
     void ohneLinkVerschwindetDerPlatzhalter() {
-        BotConfig c = config("Aufnahme laeuft. ${STOP_URL} Verhindern mit ${STOP}", false, "");
+        BotConfig c = config("Aufnahme laeuft. ${STOP_URL} Befehle: ${HELP}", false, "");
         assertThat(c.buildWarnMessage("RECabc", null))
-                .isEqualTo("Aufnahme laeuft. Verhindern mit !rec delete [RECabc]");
+                .isEqualTo("Aufnahme laeuft. Befehle: !rec help [RECabc]");
         // Mehrzeilige Meldungen ohne Platzhalter bleiben unangetastet.
         assertThat(config("Zeile 1\nZeile 2", false, "").buildWarnMessage("RECabc"))
                 .isEqualTo("Zeile 1\nZeile 2 [RECabc]");
@@ -75,5 +75,27 @@ class StopLinkTest {
         // Ausgeschaltet bleibt ausgeschaltet.
         assertThat(config("x", false, "").withFallbackPublicUrl("http://x:1").stopUrlBase()).isNull();
         assertThat(config("x", true, "").withFallbackPublicUrl(null).stopUrlBase()).isNull();
+    }
+
+    /**
+     * Vorgabe seit 1.7.4: Die Begruessung nennt nie den Loeschbefehl. Alte
+     * Standardtexte und angepasste Meldungen mit Loesch-Platzhalter fallen auf
+     * den Standard zurueck - der Stopp-Link bleibt.
+     */
+    @Test
+    void begruessungNenntNieDenLoeschbefehl() {
+        String alterStandard = "Automatische Audioaufzeichnung wurde gestartet. Wenn Sie die Aufzeichnung "
+                + "verhindern moechten, schreiben Sie folgendes in den Chat: ${STOP}";
+        for (String text : java.util.List.of(alterStandard, "Loeschen mit ${DELETE}",
+                "Stopp: ${CHAT_STOP_MESSAGE}", "")) {
+            String msg = config(text, true, "https://rec.intern")
+                    .buildWarnMessage("RECabc", "https://rec.intern/stop/T");
+            assertThat(msg)
+                    .doesNotContain("delete")
+                    .contains("!rec help")
+                    .contains("!rec pause")
+                    .contains("https://rec.intern/stop/T")
+                    .endsWith("[RECabc]");
+        }
     }
 }

@@ -1557,7 +1557,7 @@ export const de = {
       speakersBbbActivity:
         'Der Bot protokolliert während der Aufnahme die Sprechanzeige von BBB (wer gerade spricht). Das ist bei Bot-Aufnahmen die zuverlässigste Quelle für Namen.',
       botWarnMessage:
-        'Hinweis, den der Bot beim Aufnahmestart in den Chat schreibt. Platzhalter für die Chat-Befehle: ${PAUSE}, ${RESUME}, ${DELETE} (Löschen mit Rückfrage; ${STOP} meint dasselbe), ${START}, ${HELP} – sowie ${STOP_URL} (anonymer Stopp-Link, falls eingeschaltet). Fehlt ${STOP_URL}, hängt der Bot den Link als eigenen Satz an.',
+        'Hinweis, den der Bot beim Aufnahmestart in den Chat schreibt. Platzhalter für die Chat-Befehle: ${PAUSE}, ${RESUME}, ${START}, ${HELP}. Den Löschbefehl nennt der Hinweis bewusst nicht: Ein Text mit ${DELETE} oder ${STOP} wird durch den Standard-Hinweis ersetzt. – sowie ${STOP_URL} (anonymer Stopp-Link, falls eingeschaltet). Fehlt ${STOP_URL}, hängt der Bot den Link als eigenen Satz an.',
       botChatCommandPrefix:
         'Womit Chat-Befehle an den Bot beginnen, z. B. „!rec“ → „!rec pause“, „!rec delete“, „!rec help“. Ein Wort ohne Leerzeichen; leer = „!rec“. Befehle wirken nur, wenn die Nachricht damit anfängt.',
       botChatStartCommand:

@@ -1527,7 +1527,7 @@ export const en: typeof de = {
       speakersBbbActivity:
         'During recording the bot logs the BBB talking indicator (who is speaking). For bot recordings this is the most reliable source for names.',
       botWarnMessage:
-        'Notice the bot posts to the chat when a recording starts. Placeholders for the chat commands: ${PAUSE}, ${RESUME}, ${DELETE} (delete with confirmation; ${STOP} means the same), ${START}, ${HELP} – plus ${STOP_URL} (anonymous stop link, if enabled). Without ${STOP_URL} the bot appends the link as a separate sentence.',
+        'Notice the bot posts to the chat when a recording starts. Placeholders for the chat commands: ${PAUSE}, ${RESUME}, ${START}, ${HELP}. The notice deliberately never names the delete command: a text containing ${DELETE} or ${STOP} is replaced by the default notice. – plus ${STOP_URL} (anonymous stop link, if enabled). Without ${STOP_URL} the bot appends the link as a separate sentence.',
       botChatCommandPrefix:
         'What chat commands to the bot start with, e.g. "!rec" → "!rec pause", "!rec delete", "!rec help". One word without spaces; empty = "!rec". Commands only work when the message starts with it.',
       botChatStartCommand:
