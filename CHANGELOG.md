@@ -6,6 +6,12 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## 1.7.2 – 10.12.2026
+
+### Verbessert
+- **Icons in der Kopfzeile:** „Info“ und „Abmelden“ erscheinen jetzt als Icons statt als Text. Was dahintersteckt, zeigt ein Tooltip beim Darüberfahren.
+- **Icons für Aufnahme-Knöpfe:** „Bildschirm aufnehmen“ und „Aufnahme hochladen“ tragen zusätzlich zur Beschriftung ein passendes Icon.
+
 ## 1.7.1 – 10.12.2026
 
 ### Neu

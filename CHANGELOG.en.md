@@ -5,6 +5,12 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## 1.7.2 – 2026-12-10
+
+### Improved
+- **Icons in the header:** “Info” and “Sign out” are now shown as icons instead of text. A tooltip on hover tells what is behind them.
+- **Icons on recording buttons:** “Record screen” and “Upload recording” now carry a matching icon next to their label.
+
 ## 1.7.1 – 2026-12-10
 
 ### Added
