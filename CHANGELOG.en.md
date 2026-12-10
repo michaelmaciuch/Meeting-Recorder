@@ -5,6 +5,11 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
+## 1.7.5 – 2026-12-10
+
+### Fixed
+- **1.7.4 failed to start:** The database migration for the new recording notice aborted at startup (“No value provided for placeholder: ${PAUSE}”). It runs through now; please skip 1.7.4.
+
 ## 1.7.4 – 2026-12-10
 
 ### Improved

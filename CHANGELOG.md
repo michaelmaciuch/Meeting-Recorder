@@ -6,6 +6,11 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
+## 1.7.5 – 10.12.2026
+
+### Behoben
+- **Start schlug mit 1.7.4 fehl:** Die Datenbank-Migration für den neuen Aufnahme-Hinweis brach beim Start ab („No value provided for placeholder: ${PAUSE}“). Sie läuft jetzt durch; bitte 1.7.4 überspringen.
+
 ## 1.7.4 – 10.12.2026
 
 ### Verbessert
