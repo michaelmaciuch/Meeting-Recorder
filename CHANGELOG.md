@@ -6,7 +6,7 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 
 *English version: [CHANGELOG.en.md](CHANGELOG.en.md)*
 
-## Unveröffentlicht
+## 1.7.1 – 10.12.2026
 
 ### Neu
 - **Chat-Menü für den Bot:** Teilnehmer steuern die Aufnahme jetzt über eindeutige Befehle im BBB-Chat: `!rec pause`, `!rec resume`, `!rec stop` (beenden und behalten), `!rec start`, `!rec delete`, `!rec status` und `!rec help`. Deutsche Wörter gehen auch (`!rec weiter`, `!rec löschen`, `!rec hilfe` …). Der Bot bestätigt jeden Befehl im Chat, auf Deutsch oder Englisch je nach Sprache des Besitzers. Das Präfix ist einstellbar (`bot.chatCommandPrefix`).

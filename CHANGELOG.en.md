@@ -5,7 +5,7 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 
 *Deutsche Fassung: [CHANGELOG.md](CHANGELOG.md)*
 
-## Unreleased
+## 1.7.1 – 2026-12-10
 
 ### Added
 - **Chat menu for the bot:** participants now control the recording with clear commands in the BBB chat: `!rec pause`, `!rec resume`, `!rec stop` (end and keep), `!rec start`, `!rec delete`, `!rec status` and `!rec help`. German words work too (`!rec weiter`, `!rec löschen`, `!rec hilfe` …). The bot confirms every command in the chat, in German or English depending on the owner's language. The prefix is configurable (`bot.chatCommandPrefix`).
