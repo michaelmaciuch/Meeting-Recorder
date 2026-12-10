@@ -52,6 +52,20 @@ public class UserController {
     }
 
     /**
+     * E-Mail-Benachrichtigung fuer das eigene Konto an- oder abschalten (#4):
+     * Mail, wenn die Auswertung einer eigenen Aufnahme fertig ist oder scheitert.
+     */
+    @PutMapping("/me/notifications")
+    public Dtos.UserView setNotifications(@RequestBody Dtos.NotificationsRequest request) {
+        if (request == null || request.notifyEmail() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "notifyEmail fehlt");
+        }
+        AppUser user = CurrentUser.get();
+        userRepo.setNotifyEmail(user.getId(), request.notifyEmail());
+        return Dtos.UserView.of(userRepo.findById(user.getId()).orElse(user));
+    }
+
+    /**
      * Nutzersuche fuer Teilen-/Einladen-Dialoge. Findet nur Nutzer, die sich
      * schon einmal angemeldet haben (das AD wird nicht durchsucht).
      */

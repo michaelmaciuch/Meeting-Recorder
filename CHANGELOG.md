@@ -9,12 +9,14 @@ Version sortiert, die neueste steht oben. Fehler und Wünsche bitte als
 ## Unveröffentlicht
 
 ### Neu
+- **E-Mail-Benachrichtigung:** Ist die Auswertung einer Aufnahme fertig oder scheitert sie endgültig, bekommt der Besitzer eine Mail mit Link zur Aufnahme – auf Deutsch oder Englisch, je nach Sprache des Kontos. Admins richten den Versand per SMTP ein (auch Amazon SES), jeder Nutzer kann die Mails unter „Konto“ für sich abschalten. (#4)
 - **PDF-Export:** Zusammenfassung und Transkript lassen sich als PDF herunterladen – auch in der Freigabe-Ansicht. Damit lassen sich Protokolle auch an Empfänger ohne Word oder Markdown-Betrachter weitergeben. (#39)
 - **Aufbewahrung mit Papierkorb:** Abgelaufene Aufnahmen landen zuerst im Papierkorb und lassen sich dort bis zur endgültigen Löschung wiederherstellen (Nachfrist einstellbar, Standard 14 Tage). Aufnahmen lassen sich als „Dauerhaft behalten“ markieren; der Reiter „Läuft bald ab“ und ein Hinweis in der Liste warnen vor der Löschung. (#10)
 - **Info-Dialog:** Der Knopf „Info“ oben rechts erklärt, was der Meeting Recorder kann, zeigt die laufende Version und dieses Changelog. Ein Punkt am Knopf weist auf eine neue Version hin.
 
 ### Intern
 - Automatische Prüfung (CI) jedes Pushs: Backend-Tests, erste Frontend-Tests und Frontend-Build. (#15)
+- Ein Backend-Test hing von der Reihenfolge der Testklassen ab (statischer Ablage-Zustand im FileStore) und schlug dadurch gelegentlich fehl; der Zustand gehört jetzt zur jeweiligen Instanz.
 
 ## 1.5.0 – 26.11.2026
 

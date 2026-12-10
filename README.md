@@ -284,7 +284,7 @@ mvn test -Dtest=UiUploadSmokeTest -Dui.it.url="http://localhost:5173" \
 | `S3_ENDPOINT`, `S3_PATH_STYLE` | Für S3-kompatible Speicher (MinIO o. ä.): Adresse und `true` für Path-Style |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Zugangsschlüssel; leer = Standardkette des AWS-SDK (Task-/Instanzrolle) |
 | `STORAGE_CACHE_HOURS` | Mit S3: so lange bleibt eine ungenutzte lokale Kopie liegen (Standard 24) |
-| `PUBLIC_URL` | Öffentliche Adresse (z. B. `https://rec.example.com`) für die SSO-Redirect-URI; leer = aus Anfrage/Proxy-Headern |
+| `PUBLIC_URL` | Öffentliche Adresse (z. B. `https://rec.example.com`) für die SSO-Redirect-URI und den Link in Benachrichtigungs-Mails; leer = aus Anfrage/Proxy-Headern |
 | `ACTIVITY_TOKEN` | Schaltet `GET /api/internal/activity` frei (Header `X-Activity-Token`), siehe [Scale-to-zero](#scale-to-zero-leerlauf-meldung) |
 | `DB_POOL_SIZE` | Höchstzahl DB-Verbindungen (Standard 10; auf einer kleinen geteilten Datenbank senken) |
 | `SHUTDOWN_TIMEOUT` | Wie lange laufende Anfragen beim Stoppen noch beendet werden dürfen (Standard `20s`) |
@@ -786,6 +786,54 @@ Papierkorb. `cleanup.warnDays` (Standard 7) Tage vor Ablauf zeigt die Liste
 Aufbewahrung aus, ruht auch der Papierkorb. API: `retention=active|expiring|trash`
 an `GET /api/recordings[/page]`, `PUT /api/recordings/{id}/keep`,
 `POST /api/recordings/{id}/restore`.
+
+## E-Mail-Benachrichtigung
+
+Der Besitzer einer Aufnahme bekommt eine Mail, wenn ihre Auswertung **fertig**
+ist (auch „nur Transkript“ und „zu wenig Inhalt für eine Zusammenfassung“) und
+wenn sie **endgültig scheitert** – also erst nach dem letzten der drei
+Versuche, nicht bei jedem Zwischenfehler. Es gibt bewusst keine Glocke und
+keine Benachrichtigungsliste in der App; die Mail ist der einzige Kanal.
+
+Einrichtung unter Admin → Einstellungen → **E-Mail-Benachrichtigung**
+(Präfix `notify.*`):
+
+| Einstellung | Bedeutung |
+|---|---|
+| `notify.enabled` | an/aus (Standard: aus) |
+| `notify.smtpHost`, `notify.smtpPort` | Mailserver, Standard-Port 587 |
+| `notify.smtpUsername`, `notify.smtpPassword` | Anmeldung; Benutzer leer = ohne Anmeldung (internes Relay) |
+| `notify.from` | Absender, z. B. `Meeting Recorder <rec@example.org>` |
+| `notify.tls` | `starttls` (Pflicht, nicht nur angeboten), `ssl` (SMTPS, Port 465) oder `none` |
+
+„Verbindung testen“ schickt mit den **gespeicherten** Werten eine Testmail an
+die eigene Adresse, auch solange `notify.enabled` noch aus ist.
+
+- **Empfänger:** die E-Mail-Adresse am Konto (`app_user.email`, aus AD, SSO oder
+  von Hand). Konten ohne Adresse bekommen keine Mail.
+- **Abschalten:** jeder Nutzer für sich unter **Konto** (Knopf oben rechts),
+  gespeichert am Konto (`app_user.notify_email`, Standard an);
+  API `PUT /api/users/me/notifications` mit `{"notifyEmail": false}`.
+- **Sprache:** Deutsch oder Englisch, je nach am Konto gespeicherter Sprache.
+- **Link zur Aufnahme:** `PUBLIC_URL`, sonst `bot.publicUrl`, sonst die
+  Adresse, unter der der Besitzer die Anwendung zuletzt im Browser aufgerufen
+  hat (`app_user.app_origin`) – dieselbe, mit der die Oberfläche
+  Freigabe-Links baut. Ist nichts davon bekannt, entfällt nur der Link.
+- **Robust:** Der Versand läuft in einem eigenen Thread mit 15 s Zeitlimit. Ein
+  Mailfehler (Server nicht erreichbar, Anmeldung abgelehnt) steht als Warnung
+  im Server-Log und hat **nie** Einfluss auf die Verarbeitung.
+
+**Amazon SES** über dessen SMTP-Schnittstelle: Host
+`email-smtp.<region>.amazonaws.com`, Port 587 mit `starttls` (oder 465 mit
+`ssl`), Benutzer und Passwort aus den **SMTP-Zugangsdaten** der SES-Konsole
+(nicht der normale AWS-Zugriffsschlüssel). `notify.from` muss eine in SES
+verifizierte Adresse oder Domain sein; solange das SES-Konto in der Sandbox
+ist, auch jede Empfängeradresse. Der Task braucht dafür keine IAM-Rechte,
+nur ausgehend Port 587/465.
+
+Neue Maven-Abhängigkeit: `org.springframework.boot:spring-boot-starter-mail`
+(zieht `org.eclipse.angus:jakarta.mail` und `jakarta.activation` nach) – im
+internen Mirror bereitstellen.
 
 ## Fassungen der Zusammenfassung
 
@@ -1356,6 +1404,9 @@ umgestellt wird (inkl. Offline-Modell-Beschaffung):
   `cytoscape` und `katex` als Unterabhängigkeiten). Das Paket muss im internen
   Mirror liegen, sonst schlägt bereits `npm ci` im Frontend-Build fehl. Zur
   Laufzeit wird nichts nachgeladen — alles liegt im Image.
+- Die E-Mail-Benachrichtigung braucht `spring-boot-starter-mail` (samt
+  `org.eclipse.angus:jakarta.mail`) im Maven-Mirror. Den Mailserver erreicht
+  der Container direkt per SMTP – ein interner Relay genügt.
 
 ## Änderungen
 

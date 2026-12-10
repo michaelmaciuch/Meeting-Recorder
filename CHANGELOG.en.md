@@ -8,12 +8,14 @@ bugs and wishes as a [GitHub issue](https://github.com/michaelmaciuch/Meeting-Re
 ## Unreleased
 
 ### Added
+- **Email notifications:** when the analysis of a recording is ready or finally fails, its owner receives an email with a link to the recording – in German or English, depending on the account language. Admins set up sending via SMTP (Amazon SES works too), and every user can turn the emails off under "Account". (#4)
 - **PDF export:** summary and transcript can be downloaded as PDF – also from the share view. Minutes can now be passed on to recipients without Word or a Markdown viewer. (#39)
 - **Retention with a trash:** expired recordings first move to the trash and can be restored there until they are deleted for good (grace period configurable, 14 days by default). Recordings can be marked "Keep permanently"; the "Expiring soon" tab and a note in the list warn before deletion. (#10)
 - **Info dialog:** the "Info" button at the top right explains what Meeting Recorder does, shows the running version and this changelog. A dot on the button points out a new version.
 
 ### Internal
 - Automatic check (CI) of every push: backend tests, first frontend tests and frontend build. (#15)
+- A backend test depended on the order of test classes (static storage state in FileStore) and failed occasionally; that state now belongs to each instance.
 
 ## 1.5.0 – 2026-11-26
 

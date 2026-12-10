@@ -41,6 +41,17 @@ public class UserActivityService {
 
     /** Aktivitaet des Nutzers vermerken; Fehler bleiben ohne Folgen fuer die Anfrage. */
     public void touch(AppUser user) {
+        touch(user, null);
+    }
+
+    /**
+     * Wie {@link #touch(AppUser)}, merkt sich zusaetzlich die Adresse, unter der
+     * der Nutzer die Anwendung aufruft - Link-Basis fuer seine Mails (#4), wenn
+     * keine feste Adresse eingetragen ist. Geschrieben nur bei einer Aenderung.
+     *
+     * @param origin Schema, Host und Port aus dem Browser; null = unbekannt
+     */
+    public void touch(AppUser user, String origin) {
         Instant now = Instant.now();
         Instant written = lastWrite.get(user.getId());
         if (written != null && written.isAfter(now.minus(WRITE_INTERVAL))) {
@@ -50,6 +61,9 @@ public class UserActivityService {
         try {
             user.setLastSeenAt(now);
             userRepo.save(user);
+            if (origin != null && !origin.equals(user.getAppOrigin())) {
+                userRepo.setAppOrigin(user.getId(), origin);
+            }
         } catch (RuntimeException e) {
             // Die Anzeige "wer ist online" ist kein Grund, eine Anfrage scheitern
             // zu lassen - beim naechsten Intervall wird es erneut versucht.

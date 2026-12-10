@@ -839,6 +839,12 @@ curl -s -H "X-API-Key: $KEY" -F file=@besprechung.mp4 \\
           summary: 'Sprache des eigenen Kontos setzen: {"language":"de"} oder {"language":"en"}.',
         },
         {
+          method: 'PUT',
+          path: '/api/users/me/notifications',
+          summary:
+            'E-Mail-Benachrichtigung des eigenen Kontos an- oder abschalten: {"notifyEmail":false}. Die Mail kommt, wenn die Auswertung einer eigenen Aufnahme fertig ist oder endgültig scheitert – sofern der Admin sie eingerichtet hat.',
+        },
+        {
           method: 'GET',
           path: '/api/admin/settings',
           summary:

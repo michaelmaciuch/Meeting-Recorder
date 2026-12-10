@@ -20,6 +20,7 @@ import GlossaryPage from './pages/GlossaryPage';
 import ApiPage from './pages/ApiPage';
 import AdminPage from './pages/AdminPage';
 import ChangePassword from './pages/ChangePassword';
+import AccountPage from './pages/AccountPage';
 import Spinner from './components/Spinner';
 
 /** Erzwingt die Passwort-Aenderung, solange ein Initialpasswort aktiv ist. */
@@ -118,6 +119,7 @@ export default function App() {
         <Route path="/api" element={<Navigate to="/developer" replace />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/change-password" element={<ChangePassword />} />
+        <Route path="/account" element={<AccountPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

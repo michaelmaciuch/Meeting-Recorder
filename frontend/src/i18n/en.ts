@@ -49,9 +49,10 @@ export const en: typeof de = {
       api: 'API',
       admin: 'Admin',
     },
-    changePassword: 'Change password',
     logout: 'Sign out',
     languageLabel: 'Language',
+    account: 'Account',
+    accountTitle: 'Your account and email notifications',
   },
 
   about: {
@@ -107,6 +108,24 @@ export const en: typeof de = {
       provider_error: 'Sign-in at the provider failed.',
       session: 'The sign-in could not be completed. Please try again.',
     },
+  },
+
+  account: {
+    heading: 'Account',
+    nameLabel: 'Name',
+    usernameLabel: 'Username',
+    emailLabel: 'Email address',
+    emailMissing: 'none on record',
+    changePassword: 'Change password',
+    notifyHeading: 'Email notifications',
+    notifyLabel: 'Email me when the analysis of my recordings is ready or fails',
+    notifyHint:
+      'The email arrives as soon as transcript and summary are ready – and when the analysis still fails after several attempts. It contains a link to the recording and is written in the language selected here.',
+    notifyNoEmail:
+      'Your account has no email address, so no email can be sent. The address comes from sign-in (Active Directory or single sign-on) or is entered by an administrator.',
+    notifyUnavailable: 'Email notifications are not set up on this server.',
+    notifySavedOn: 'Notifications turned on.',
+    notifySavedOff: 'Notifications turned off.',
   },
 
   changePassword: {
@@ -1293,6 +1312,9 @@ export const en: typeof de = {
       'Recording of the user\'s own screen directly in the browser. Requires an HTTPS connection and Chrome or Edge – details in docs/SCREEN_CAPTURE.md.',
     groupBot: 'Bot behaviour',
     groupCleanup: 'Clean-up',
+    groupNotify: 'Email notifications',
+    groupNotifyNote:
+      'The owner of a recording receives an email when its analysis is ready or fails after the last attempt. Sent via SMTP – an internal mail server or Amazon SES (SMTP interface). Every user can turn the emails off under “Account”. “Test connection” sends a test email to your own address using the saved values, even while enabled is still off.',
     groupSpeakers: 'Speaker names',
     groupSpeakersNote:
       'Assigns names to recognised speakers automatically – from the BBB talking indicator for bot recordings, otherwise by AI from the conversation. Requires speaker recognition (whisper → diarize).',
@@ -1313,6 +1335,9 @@ export const en: typeof de = {
     ocrNone: 'no_ocr – no OCR, embedded text only',
     ocrOnly: 'ocr_only – always OCR, ignore embedded text',
     ocrBoth: 'ocr_and_text_extraction – both, merged',
+    notifyTlsStarttls: 'starttls – encryption after connecting (port 587)',
+    notifyTlsSsl: 'ssl – encrypted from the start, SMTPS (port 465)',
+    notifyTlsNone: 'none – unencrypted (only for a relay in your own network)',
     providerLocal: 'local – Whisper server on the intranet',
     providerOpenai: 'openai – OpenAI-compatible cloud API',
     llmProviderLocal: 'local – own LLM server (vLLM, llama.cpp, Ollama)',
@@ -1396,6 +1421,18 @@ export const en: typeof de = {
     usersRunningNone: 'No recording is running – maintenance is safe.',
     usersUntitled: 'untitled',
     keyHelp: {
+      notifyEnabled:
+        'Email owners when an analysis is ready or finally fails. A mail error never stops processing; it only shows up in the server log.',
+      notifySmtpHost:
+        'Address of the mail server, e.g. mail.example.org. For Amazon SES: email-smtp.<region>.amazonaws.com, e.g. email-smtp.eu-central-1.amazonaws.com.',
+      notifySmtpPort: 'Mail server port: 587 for starttls, 465 for ssl, 25 usually for an internal relay without authentication.',
+      notifySmtpUsername:
+        'User for authenticating at the mail server. Empty = send without authentication (internal relay). For Amazon SES the SMTP user name from the SMTP credentials – not an IAM user’s AWS access key.',
+      notifySmtpPassword: 'Password for that user. For Amazon SES the SMTP password from the SMTP credentials.',
+      notifyFrom:
+        'Sender of the emails, e.g. Meeting Recorder <rec@example.org>. With Amazon SES the address or its domain must be verified in SES. Empty = the user name, if it is an email address.',
+      notifyTls:
+        'Transport encryption. starttls requires TLS – if the server does not offer it, nothing is sent unencrypted.',
       cleanupOlderThanDays:
         'After this many days recordings move to the trash. Recordings marked "Keep permanently" are exempt; a restored one gets the full period again.',
       cleanupTrashDays:

@@ -42,4 +42,13 @@ class RequestOriginTest {
         assertThat(RequestOrigin.normalize("file:///etc/passwd")).isNull();
         assertThat(RequestOrigin.normalize("kein url")).isNull();
     }
+
+    @Test
+    void browserAdresseOhneRueckfallAufDieAnfrage() {
+        MockHttpServletRequest r = new MockHttpServletRequest("GET", "/api/recordings");
+        r.setServerName("container-intern");
+        assertThat(RequestOrigin.fromBrowser(r)).isNull();
+        r.addHeader("Referer", "https://rec.example.org/recordings/42");
+        assertThat(RequestOrigin.fromBrowser(r)).isEqualTo("https://rec.example.org");
+    }
 }

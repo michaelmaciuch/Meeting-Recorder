@@ -82,15 +82,14 @@ export default function Layout() {
                 </option>
               ))}
             </select>
-            {user?.local && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => navigate('/change-password')}
-              >
-                {t('app.changePassword')}
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              title={t('app.accountTitle')}
+              onClick={() => navigate('/account')}
+            >
+              {t('app.account')}
+            </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
               {t('app.logout')}
             </button>

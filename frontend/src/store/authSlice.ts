@@ -60,6 +60,18 @@ export const saveLanguage = createAsyncThunk<UserView | null, Language, { reject
   },
 );
 
+/** E-Mail-Benachrichtigung des eigenen Kontos an- oder abschalten (#4). */
+export const saveNotifications = createAsyncThunk<UserView, boolean, { rejectValue: string }>(
+  'auth/saveNotifications',
+  async (notifyEmail, { rejectWithValue }) => {
+    try {
+      return await api<UserView>('/api/users/me/notifications', { method: 'PUT', body: { notifyEmail } });
+    } catch (e) {
+      return rejectWithValue(errorMessage(e));
+    }
+  },
+);
+
 export const fetchMe = createAsyncThunk<UserView, void, { rejectValue: string }>(
   'auth/fetchMe',
   async (_, { rejectWithValue }) => {
@@ -129,6 +141,9 @@ const authSlice = createSlice({
       })
       .addCase(saveLanguage.fulfilled, (state, action) => {
         if (action.payload) state.user = action.payload;
+      })
+      .addCase(saveNotifications.fulfilled, (state, action) => {
+        state.user = action.payload;
       });
   },
 });

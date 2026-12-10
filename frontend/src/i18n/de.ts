@@ -51,9 +51,10 @@ export const de = {
       api: 'API',
       admin: 'Admin',
     },
-    changePassword: 'Passwort ändern',
     logout: 'Abmelden',
     languageLabel: 'Sprache',
+    account: 'Konto',
+    accountTitle: 'Eigenes Konto und E-Mail-Benachrichtigung',
   },
 
   about: {
@@ -109,6 +110,24 @@ export const de = {
       provider_error: 'Die Anmeldung beim Anbieter ist fehlgeschlagen.',
       session: 'Die Anmeldung konnte nicht abgeschlossen werden. Bitte versuchen Sie es noch einmal.',
     },
+  },
+
+  account: {
+    heading: 'Konto',
+    nameLabel: 'Name',
+    usernameLabel: 'Benutzername',
+    emailLabel: 'E-Mail-Adresse',
+    emailMissing: 'keine hinterlegt',
+    changePassword: 'Passwort ändern',
+    notifyHeading: 'E-Mail-Benachrichtigung',
+    notifyLabel: 'Mail, wenn die Auswertung meiner Aufnahmen fertig ist oder fehlschlägt',
+    notifyHint:
+      'Die Mail kommt, sobald Transkript und Zusammenfassung bereitstehen – und wenn die Auswertung auch nach mehreren Versuchen scheitert. Sie enthält einen Link zur Aufnahme und ist in der hier eingestellten Sprache verfasst.',
+    notifyNoEmail:
+      'An Ihrem Konto ist keine E-Mail-Adresse hinterlegt, deshalb kann keine Mail verschickt werden. Die Adresse kommt aus der Anmeldung (Active Directory bzw. Single Sign-on) oder wird von der Administration eingetragen.',
+    notifyUnavailable: 'Die E-Mail-Benachrichtigung ist auf diesem Server nicht eingerichtet.',
+    notifySavedOn: 'Benachrichtigung eingeschaltet.',
+    notifySavedOff: 'Benachrichtigung ausgeschaltet.',
   },
 
   changePassword: {
@@ -1322,6 +1341,9 @@ export const de = {
       'Aufnahme des eigenen Bildschirms direkt im Browser der Nutzer. Setzt eine HTTPS-Verbindung und Chrome oder Edge voraus – Einzelheiten in docs/SCREEN_CAPTURE.md.',
     groupBot: 'Bot-Verhalten',
     groupCleanup: 'Aufräumen',
+    groupNotify: 'E-Mail-Benachrichtigung',
+    groupNotifyNote:
+      'Der Besitzer einer Aufnahme bekommt eine Mail, wenn ihre Auswertung fertig ist oder nach dem letzten Versuch scheitert. Versand per SMTP – ein interner Mailserver oder Amazon SES (SMTP-Schnittstelle). Jeder Nutzer kann die Mails unter „Konto“ abschalten. „Verbindung testen“ schickt mit den gespeicherten Werten eine Testmail an Ihre eigene Adresse, auch solange enabled noch aus ist.',
     groupSpeakers: 'Sprecher-Namen',
     groupSpeakersNote:
       'Ordnet erkannten Sprechern automatisch Namen zu. Bei Bot-Aufnahmen über die Sprechanzeige von BBB, sonst per KI aus dem Gespräch. Voraussetzung ist die Sprechererkennung (whisper → diarize).',
@@ -1342,6 +1364,9 @@ export const de = {
     ocrNone: 'no_ocr – keine OCR, nur eingebetteter Text',
     ocrOnly: 'ocr_only – immer OCR, eingebetteten Text ignorieren',
     ocrBoth: 'ocr_and_text_extraction – beides und zusammenführen',
+    notifyTlsStarttls: 'starttls – Verschlüsselung nach dem Verbindungsaufbau (Port 587)',
+    notifyTlsSsl: 'ssl – von Anfang an verschlüsselt, SMTPS (Port 465)',
+    notifyTlsNone: 'none – unverschlüsselt (nur für ein Relay im eigenen Netz)',
     providerLocal: 'local – Whisper-Server im Intranet',
     providerOpenai: 'openai – OpenAI-kompatible Cloud-API',
     llmProviderLocal: 'local – eigener LLM-Server (vLLM, llama.cpp, Ollama)',
@@ -1426,6 +1451,18 @@ export const de = {
     usersRunningNone: 'Derzeit läuft keine Aufnahme – Wartungsarbeiten sind unkritisch.',
     usersUntitled: 'ohne Titel',
     keyHelp: {
+      notifyEnabled:
+        'Mails an die Besitzer verschicken, wenn eine Auswertung fertig ist oder endgültig scheitert. Ein Mailfehler hält die Verarbeitung nie auf, er steht nur im Server-Log.',
+      notifySmtpHost:
+        'Adresse des Mailservers, z. B. mail.example.org. Für Amazon SES: email-smtp.<region>.amazonaws.com, etwa email-smtp.eu-central-1.amazonaws.com.',
+      notifySmtpPort: 'Port des Mailservers: 587 für starttls, 465 für ssl, 25 meist für ein internes Relay ohne Anmeldung.',
+      notifySmtpUsername:
+        'Benutzer für die Anmeldung am Mailserver. Leer = Versand ohne Anmeldung (internes Relay). Bei Amazon SES der SMTP-Benutzername aus den SMTP-Zugangsdaten – nicht der AWS-Zugriffsschlüssel eines IAM-Benutzers.',
+      notifySmtpPassword: 'Passwort zum Benutzer. Bei Amazon SES das SMTP-Passwort aus den SMTP-Zugangsdaten.',
+      notifyFrom:
+        'Absender der Mails, z. B. Meeting Recorder <rec@example.org>. Bei Amazon SES muss die Adresse oder ihre Domain in SES verifiziert sein. Leer = der Benutzername, sofern er eine Mail-Adresse ist.',
+      notifyTls:
+        'Transportverschlüsselung. starttls verlangt TLS – kann der Server es nicht, wird nicht unverschlüsselt weitergesendet.',
       cleanupOlderThanDays:
         'Nach so vielen Tagen wandern Aufnahmen in den Papierkorb. Als „Dauerhaft behalten“ markierte Aufnahmen sind ausgenommen; eine wiederhergestellte bekommt die volle Frist von vorn.',
       cleanupTrashDays:

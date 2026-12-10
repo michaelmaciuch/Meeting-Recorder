@@ -215,6 +215,22 @@ public class SettingsService {
     public static final String CLEANUP_WARN_DAYS = "cleanup.warnDays";
 
     /**
+     * E-Mail-Benachrichtigung (#4): Der Besitzer einer Aufnahme bekommt eine Mail,
+     * wenn die Auswertung fertig ist oder endgueltig scheitert. Versand per SMTP -
+     * ein interner Mailserver ebenso wie Amazon SES (SMTP-Schnittstelle).
+     */
+    public static final String NOTIFY_ENABLED = "notify.enabled";
+    public static final String NOTIFY_SMTP_HOST = "notify.smtpHost";
+    public static final String NOTIFY_SMTP_PORT = "notify.smtpPort";
+    /** Leer = Versand ohne Anmeldung (typisch fuer ein internes Relay). */
+    public static final String NOTIFY_SMTP_USERNAME = "notify.smtpUsername";
+    public static final String NOTIFY_SMTP_PASSWORD = "notify.smtpPassword";
+    /** Absender, z.B. "Meeting Recorder &lt;rec@example.com&gt;"; bei SES eine verifizierte Adresse. */
+    public static final String NOTIFY_FROM = "notify.from";
+    /** Transportsicherung: starttls (Port 587), ssl (SMTPS, Port 465) oder none. */
+    public static final String NOTIFY_TLS = "notify.tls";
+
+    /**
      * Systemvorgabe fuer Auswertungen ohne Vorlage: "Freie Struktur" - die KI
      * erkennt den Inhalt und entwirft die Gliederung selbst. Wortgleich mit der
      * integrierten Vorlage im Frontend (summaryOptions.presets.adaptivePrompt),
@@ -369,6 +385,15 @@ public class SettingsService {
         DEFAULTS.put(CLEANUP_OLDER_THAN_DAYS, "90");
         DEFAULTS.put(CLEANUP_TRASH_DAYS, "14");
         DEFAULTS.put(CLEANUP_WARN_DAYS, "7");
+
+        // Aus, bis ein Admin den Mailserver eingetragen hat.
+        DEFAULTS.put(NOTIFY_ENABLED, "false");
+        DEFAULTS.put(NOTIFY_SMTP_HOST, "");
+        DEFAULTS.put(NOTIFY_SMTP_PORT, "587");
+        DEFAULTS.put(NOTIFY_SMTP_USERNAME, "");
+        DEFAULTS.put(NOTIFY_SMTP_PASSWORD, "");
+        DEFAULTS.put(NOTIFY_FROM, "");
+        DEFAULTS.put(NOTIFY_TLS, "starttls");
     }
 
     /** Art eines Einstellungswerts - steuert Validierung und Eingabefeld im Admin-Bereich. */
@@ -485,6 +510,11 @@ public class SettingsService {
         SPECS.put(CLEANUP_OLDER_THAN_DAYS, SettingSpec.integer(1, 36_500));
         SPECS.put(CLEANUP_TRASH_DAYS, SettingSpec.integer(0, 365));
         SPECS.put(CLEANUP_WARN_DAYS, SettingSpec.integer(0, 365));
+
+        SPECS.put(NOTIFY_ENABLED, SettingSpec.of(SettingType.BOOLEAN));
+        SPECS.put(NOTIFY_SMTP_PORT, SettingSpec.integer(1, 65_535));
+        SPECS.put(NOTIFY_SMTP_PASSWORD, SettingSpec.of(SettingType.SECRET));
+        SPECS.put(NOTIFY_TLS, SettingSpec.choice("starttls", "ssl", "none"));
     }
 
     private final AppSettingRepo repo;

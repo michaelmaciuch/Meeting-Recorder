@@ -54,7 +54,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(auth);
                     // Nur die Token-Anmeldung zaehlt als "im Frontend aktiv" -
                     // API-Schluessel sind Maschinenzugriffe.
-                    activity.touch(user);
+                    activity.touch(user, bbbbot.api.RequestOrigin.fromBrowser(request));
                 }
             }
         }

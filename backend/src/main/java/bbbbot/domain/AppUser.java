@@ -68,6 +68,23 @@ public class AppUser {
     @Column(name = "default_prompt_template_id", insertable = false, updatable = false)
     private UUID defaultPromptTemplateId;
 
+    /**
+     * E-Mail bei fertiger oder endgueltig gescheiterter Auswertung (#4). Nur
+     * lesbar wie {@link #defaultPromptTemplateId}: geschrieben wird gezielt ueber
+     * {@code AppUserRepo#setNotifyEmail}, damit das gedrosselte Speichern der
+     * letzten Aktivitaet einen frischen Klick nicht mit einem alten Stand ueberschreibt.
+     */
+    @Column(name = "notify_email", insertable = false, updatable = false)
+    private Boolean notifyEmail;
+
+    /**
+     * Adresse (Schema, Host, Port), unter der der Nutzer die Anwendung zuletzt
+     * aufgerufen hat - Link-Basis fuer Mails ohne PUBLIC_URL. Nur lesbar,
+     * geschrieben ueber {@code AppUserRepo#setAppOrigin}.
+     */
+    @Column(name = "app_origin", insertable = false, updatable = false)
+    private String appOrigin;
+
     public static AppUser create(String username, String displayName, String email) {
         AppUser u = new AppUser();
         u.id = UUID.randomUUID();
@@ -103,4 +120,7 @@ public class AppUser {
     public String getExternalSubject() { return externalSubject; }
     public void setExternalSubject(String externalSubject) { this.externalSubject = externalSubject; }
     public UUID getDefaultPromptTemplateId() { return defaultPromptTemplateId; }
+    /** Mails erwuenscht? Ein noch nicht gespeichertes Konto (null) gilt als ja - wie der Spalten-Standard. */
+    public boolean isNotifyEmail() { return notifyEmail == null || notifyEmail; }
+    public String getAppOrigin() { return appOrigin; }
 }

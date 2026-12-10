@@ -23,11 +23,11 @@ public final class Dtos {
 
     public record UserView(UUID id, String username, String displayName, String email, boolean admin,
                            boolean local, boolean mustChangePassword, String language,
-                           String authProvider) {
+                           String authProvider, boolean notifyEmail) {
         public static UserView of(AppUser u) {
             boolean local = u.getPasswordHash() != null && !u.getPasswordHash().isBlank();
             return new UserView(u.getId(), u.getUsername(), u.getDisplayName(), u.getEmail(), u.isAdmin(),
-                    local, u.isMustChangePassword(), u.getLanguage(), u.getAuthProvider());
+                    local, u.isMustChangePassword(), u.getLanguage(), u.getAuthProvider(), u.isNotifyEmail());
         }
     }
 
@@ -72,6 +72,9 @@ public final class Dtos {
 
     /** Oberflaechensprache des angemeldeten Nutzers setzen. */
     public record LanguageRequest(String language) {}
+
+    /** E-Mail-Benachrichtigung des eigenen Kontos an/aus (#4). */
+    public record NotificationsRequest(Boolean notifyEmail) {}
 
     public record LoginRequest(String username, String password) {}
 

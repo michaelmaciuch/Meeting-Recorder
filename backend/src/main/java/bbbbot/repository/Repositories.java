@@ -42,6 +42,18 @@ public interface Repositories {
         @Modifying(clearAutomatically = true)
         @Query("update AppUser u set u.defaultPromptTemplateId = :templateId where u.id = :userId")
         int setDefaultPromptTemplate(@Param("userId") UUID userId, @Param("templateId") UUID templateId);
+
+        /** E-Mail-Benachrichtigung an- oder abschalten (#4) - gezielt, wie oben. */
+        @Transactional
+        @Modifying(clearAutomatically = true)
+        @Query("update AppUser u set u.notifyEmail = :enabled where u.id = :userId")
+        int setNotifyEmail(@Param("userId") UUID userId, @Param("enabled") boolean enabled);
+
+        /** Zuletzt genutzte Adresse der Anwendung merken (Link-Basis fuer Mails). */
+        @Transactional
+        @Modifying(clearAutomatically = true)
+        @Query("update AppUser u set u.appOrigin = :origin where u.id = :userId")
+        int setAppOrigin(@Param("userId") UUID userId, @Param("origin") String origin);
     }
 
     interface OidcProviderRepo extends JpaRepository<OidcProvider, UUID> {

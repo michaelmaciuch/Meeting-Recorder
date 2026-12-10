@@ -57,6 +57,7 @@ const SETTING_GROUPS: SettingsGroupDef[] = [
   { titleKey: 'admin.groupSharing', prefix: 'sharing.', noteKey: 'admin.groupSharingNote' },
   { titleKey: 'admin.groupBot', prefix: 'bot.' },
   { titleKey: 'admin.groupCleanup', prefix: 'cleanup.' },
+  { titleKey: 'admin.groupNotify', prefix: 'notify.', noteKey: 'admin.groupNotifyNote' },
 ];
 
 /** Einstellungen, die nur mit der BigBlueButton-Anbindung (BBB_ON) Sinn ergeben. */
@@ -178,6 +179,7 @@ const TEST_ENDPOINTS: Record<string, string> = {
   'whisper.': '/api/admin/settings/test-whisper',
   'llm.': '/api/admin/settings/test-llm',
   'documents.': '/api/admin/settings/test-tika',
+  'notify.': '/api/admin/settings/test-mail',
 };
 
 /** Einstellungen mit fester Auswahl statt Freitext. */
@@ -207,6 +209,11 @@ const SELECT_OPTIONS: Record<string, { value: string; labelKey: TranslationKey }
     { value: 'ocr_only', labelKey: 'admin.ocrOnly' },
     { value: 'ocr_and_text_extraction', labelKey: 'admin.ocrBoth' },
   ],
+  'notify.tls': [
+    { value: 'starttls', labelKey: 'admin.notifyTlsStarttls' },
+    { value: 'ssl', labelKey: 'admin.notifyTlsSsl' },
+    { value: 'none', labelKey: 'admin.notifyTlsNone' },
+  ],
 };
 
 /** Kurze Hilfe-Tooltips zu erklärungsbedürftigen Einstellungen. */
@@ -223,6 +230,13 @@ const KEY_HELP: Record<string, TranslationKey> = {
   'cleanup.olderThanDays': 'admin.keyHelp.cleanupOlderThanDays',
   'cleanup.trashDays': 'admin.keyHelp.cleanupTrashDays',
   'cleanup.warnDays': 'admin.keyHelp.cleanupWarnDays',
+  'notify.enabled': 'admin.keyHelp.notifyEnabled',
+  'notify.smtpHost': 'admin.keyHelp.notifySmtpHost',
+  'notify.smtpPort': 'admin.keyHelp.notifySmtpPort',
+  'notify.smtpUsername': 'admin.keyHelp.notifySmtpUsername',
+  'notify.smtpPassword': 'admin.keyHelp.notifySmtpPassword',
+  'notify.from': 'admin.keyHelp.notifyFrom',
+  'notify.tls': 'admin.keyHelp.notifyTls',
   'speakers.bbbActivity': 'admin.keyHelp.speakersBbbActivity',
   'llm.baseUrl': 'admin.keyHelp.llmBaseUrl',
   'llm.apiKey': 'admin.keyHelp.llmApiKey',

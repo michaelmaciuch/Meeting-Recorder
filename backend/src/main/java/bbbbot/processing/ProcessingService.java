@@ -56,6 +56,7 @@ public class ProcessingService {
     private final bbbbot.stt.transcribe.AwsTranscriber awsTranscriber;
     private final bbbbot.stt.transcribe.ElevenLabsTranscriber elevenLabsTranscriber;
     private final bbbbot.media.FfmpegService ffmpeg;
+    private final bbbbot.notify.NotificationService notifications;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "processing");
@@ -73,7 +74,8 @@ public class ProcessingService {
                              bbbbot.storage.FileStore store,
                              bbbbot.stt.transcribe.AwsTranscriber awsTranscriber,
                              bbbbot.stt.transcribe.ElevenLabsTranscriber elevenLabsTranscriber,
-                             bbbbot.media.FfmpegService ffmpeg) {
+                             bbbbot.media.FfmpegService ffmpeg,
+                             bbbbot.notify.NotificationService notifications) {
         this.jobRepo = jobRepo;
         this.recordingRepo = recordingRepo;
         this.segmentRepo = segmentRepo;
@@ -88,6 +90,7 @@ public class ProcessingService {
         this.awsTranscriber = awsTranscriber;
         this.elevenLabsTranscriber = elevenLabsTranscriber;
         this.ffmpeg = ffmpeg;
+        this.notifications = notifications;
     }
 
     /** Manuell ausgeloeste Sofort-Auswertung aus dem Frontend. */
@@ -366,6 +369,7 @@ public class ProcessingService {
                 saveStatus(recording.getId(), Recording.Status.TRANSCRIBED);
                 finishJob(job, true, "Nur Transkription (" + transcriptChars
                         + " Zeichen) - Zusammenfassung wird separat angestossen");
+                notifyOwner(recording.getId(), bbbbot.notify.NotificationService.Outcome.TRANSCRIBED, null);
                 return;
             }
 
@@ -376,6 +380,7 @@ public class ProcessingService {
                 saveStatus(recording.getId(), Recording.Status.DONE);
                 finishJob(job, true, "Kein auswertbarer Inhalt (Transkript " + transcriptChars
                         + " Zeichen, Chat " + chatChars + " Zeichen) - keine Zusammenfassung erstellt");
+                notifyOwner(recording.getId(), bbbbot.notify.NotificationService.Outcome.NO_CONTENT, null);
                 return;
             }
 
@@ -390,6 +395,7 @@ public class ProcessingService {
                 // Auswertung nicht kosten.
                 saveStatus(recording.getId(), Recording.Status.DONE);
                 finishJob(job, true, null);
+                notifyOwner(recording.getId(), bbbbot.notify.NotificationService.Outcome.DONE, null);
             } else {
                 retryOrFail(job, recording, "Zusammenfassung fehlgeschlagen: " + summary.getError());
             }
@@ -497,6 +503,24 @@ public class ProcessingService {
         } else {
             saveStatus(recording.getId(), Recording.Status.FAILED);
             finishJob(job, false, error);
+            // Erst nach dem letzten Versuch: Zwischenfehler, die der naechste
+            // Versuch behebt, sollen niemanden aufschrecken.
+            notifyOwner(recording.getId(), bbbbot.notify.NotificationService.Outcome.FAILED, error);
+        }
+    }
+
+    /**
+     * Mail an den Besitzer (#4). Der Versand laeuft im Hintergrund und faengt
+     * seine Fehler selbst ab; der Rahmen hier sichert zusaetzlich ab, dass auch
+     * ein unerwarteter Fehler den bereits abgeschlossenen Auftrag nicht mehr
+     * erreicht - sonst liefe er in den catch-Zweig von runJob und wuerde als
+     * gescheitert erneut versucht.
+     */
+    private void notifyOwner(UUID recordingId, bbbbot.notify.NotificationService.Outcome outcome, String error) {
+        try {
+            notifications.recordingFinished(recordingId, outcome, error);
+        } catch (RuntimeException e) {
+            log.warn("Benachrichtigung fuer Aufnahme {} uebersprungen: {}", recordingId, e.getMessage());
         }
     }
 

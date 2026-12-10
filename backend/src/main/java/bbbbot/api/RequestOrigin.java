@@ -28,6 +28,16 @@ public final class RequestOrigin {
         return of(attrs.getRequest());
     }
 
+    /**
+     * Nur die Adresse aus Browser-Kopfzeilen ({@code Origin}, sonst {@code Referer});
+     * null ohne beide. Ohne den Rueckfall auf die Adresse der Anfrage: Hinter einem
+     * Proxy ohne X-Forwarded-* waere das die interne Adresse des Containers.
+     */
+    public static String fromBrowser(HttpServletRequest request) {
+        String origin = normalize(request.getHeader("Origin"));
+        return origin != null ? origin : normalize(request.getHeader("Referer"));
+    }
+
     static String of(HttpServletRequest request) {
         String origin = normalize(request.getHeader("Origin"));
         if (origin != null) return origin;

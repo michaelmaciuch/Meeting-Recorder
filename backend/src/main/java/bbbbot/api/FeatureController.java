@@ -1,6 +1,7 @@
 package bbbbot.api;
 
 import bbbbot.config.AppProperties;
+import bbbbot.settings.SettingsService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -13,16 +14,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class FeatureController {
 
     private final AppProperties props;
+    private final SettingsService settings;
 
-    public FeatureController(AppProperties props) {
+    public FeatureController(AppProperties props, SettingsService settings) {
         this.props = props;
+        this.settings = settings;
     }
 
-    /** {@code bbbEnabled}: BigBlueButton-Bots verfuegbar (Umgebungsvariable BBB_ON). */
-    public record FeaturesView(boolean bbbEnabled) {}
+    /**
+     * @param bbbEnabled        BigBlueButton-Bots verfuegbar (Umgebungsvariable BBB_ON)
+     * @param mailNotifications E-Mail-Benachrichtigung vom Admin eingeschaltet
+     *                          (notify.enabled) - nur dann zeigt das Konto den Schalter
+     */
+    public record FeaturesView(boolean bbbEnabled, boolean mailNotifications) {}
 
     @GetMapping("/api/public/features")
     public FeaturesView features() {
-        return new FeaturesView(props.getBbb().isEnabled());
+        boolean mail;
+        try {
+            mail = settings.getBool(SettingsService.NOTIFY_ENABLED);
+        } catch (RuntimeException e) {
+            mail = false;
+        }
+        return new FeaturesView(props.getBbb().isEnabled(), mail);
     }
 }

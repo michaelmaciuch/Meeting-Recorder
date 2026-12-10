@@ -3360,3 +3360,24 @@ tbody tr:hover {
   justify-content: space-between;
   gap: 1rem;
 }
+
+/* Konto-Seite (#4) */
+.account-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0 0 0.9rem;
+}
+
+.account-facts dt {
+  color: var(--text-muted);
+}
+
+.account-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page.narrow > .card + .card {
+  margin-top: 1rem;
+}

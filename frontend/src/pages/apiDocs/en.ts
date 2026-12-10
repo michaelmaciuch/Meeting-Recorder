@@ -835,6 +835,12 @@ curl -s -H "X-API-Key: $KEY" -F file=@meeting.mp4 \\
           summary: 'Set your account language: {"language":"de"} or {"language":"en"}.',
         },
         {
+          method: 'PUT',
+          path: '/api/users/me/notifications',
+          summary:
+            'Turn email notifications for your account on or off: {"notifyEmail":false}. The email arrives when the analysis of one of your recordings is ready or finally fails – provided the administrator has set it up.',
+        },
+        {
           method: 'GET',
           path: '/api/admin/settings',
           summary:

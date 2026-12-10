@@ -13,6 +13,8 @@ export interface UserView {
   mustChangePassword: boolean;
   /** Am Konto gespeicherte Oberflächensprache; null = noch nicht gewählt */
   language: string | null;
+  /** E-Mail bei fertiger oder gescheiterter Auswertung eigener Aufnahmen (#4) */
+  notifyEmail: boolean;
 }
 
 /** Laufende Aufnahme eines Nutzers in der Admin-Übersicht. */

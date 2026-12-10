@@ -8,15 +8,19 @@ import { api } from '../api/client';
  */
 interface FeaturesState {
   bbbEnabled: boolean;
+  /** Admin hat die E-Mail-Benachrichtigung eingeschaltet (notify.enabled). */
+  mailNotifications: boolean;
   loaded: boolean;
 }
 
 interface FeaturesView {
   bbbEnabled: boolean;
+  mailNotifications?: boolean;
 }
 
 const initialState: FeaturesState = {
   bbbEnabled: false,
+  mailNotifications: false,
   loaded: false,
 };
 
@@ -32,6 +36,7 @@ const featuresSlice = createSlice({
     builder
       .addCase(fetchFeatures.fulfilled, (state, action) => {
         state.bbbEnabled = action.payload.bbbEnabled;
+        state.mailNotifications = action.payload.mailNotifications ?? false;
         state.loaded = true;
       })
       // Nicht erreichbar: lieber ohne BBB-Bereiche weiter als gar nicht.
