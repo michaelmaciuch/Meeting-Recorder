@@ -1,0 +1,57 @@
+# Prüft jeden Push und Pull Request: Backend-Tests, Frontend-Tests und
+# Frontend-Build (tsc fängt dabei auch fehlende Übersetzungen, weil en.ts
+# gegen de.ts typisiert ist).
+#
+# Abgeschottete Netze: Die Registries kommen aus den Standard-Einstellungen
+# von npm/Maven. Für einen internen Mirror genügt es, auf dem Runner eine
+# .npmrc bzw. ~/.m2/settings.xml mit <mirror> bereitzustellen – hier ist
+# nichts fest auf öffentliche Adressen verdrahtet.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (mvn test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Einige Tests schneiden und verbinden Audio mit ffmpeg
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Test
+        working-directory: backend
+        run: mvn -B -ntp test
+
+  frontend:
+    name: Frontend (test + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Test
+        working-directory: frontend
+        run: npm test
+      - name: Build
+        working-directory: frontend
+        run: npm run build

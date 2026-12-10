@@ -191,7 +191,12 @@ cd frontend
 npm install && npm run dev
 ```
 
-Tests: `cd backend && mvn test`
+Tests: `cd backend && mvn test` und `cd frontend && npm test` (Vitest).
+Der GitHub-Workflow `.github/workflows/ci.yml` fährt beides samt
+Frontend-Build bei jedem Push auf `master` und bei Pull Requests. Ein
+Frontend-Test prüft auch, dass `CHANGELOG.md` und `CHANGELOG.en.md` einen
+Abschnitt für die Version aus `frontend/package.json` haben – wer die
+Version hochzählt, muss das Changelog ergänzen.
 
 ### Migrationen gegen echtes PostgreSQL prüfen
 

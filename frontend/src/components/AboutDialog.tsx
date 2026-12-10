@@ -3,6 +3,7 @@ import Modal from './Modal';
 import Markdown from './Markdown';
 import { useI18n } from '../i18n';
 import type { Language } from '../i18n';
+import { prepareChangelog } from '../utils/changelog';
 import changelogDe from '../../../CHANGELOG.md?raw';
 import changelogEn from '../../../CHANGELOG.en.md?raw';
 
@@ -18,16 +19,6 @@ export const APP_VERSION = __APP_VERSION__;
 const REPO_URL = 'https://github.com/michaelmaciuch/Meeting-Recorder';
 
 const CHANGELOGS: Record<Language, string> = { de: changelogDe, en: changelogEn };
-
-/**
- * Die Hauptüberschrift steht schon im Dialog, und der Verweis auf die andere
- * Sprachfassung ist ein relativer GitHub-Link, der in der App ins Leere führt.
- */
-function prepareChangelog(markdown: string): string {
-  return markdown
-    .replace(/^# .*\n+/, '')
-    .replace(/^\*(English version|Deutsche Fassung):.*\n+/m, '');
-}
 
 type Tab = 'about' | 'changelog';
 
